@@ -2,6 +2,7 @@ name: Check the installer
 
 # Runs the published install command on a clean Windows machine.
 on:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: '17 6 * * 1'
@@ -17,6 +18,9 @@ jobs:
       matrix:
         shell: [powershell, pwsh]
     steps:
+      - name: Wait for the website
+        shell: bash
+        run: curl -fsS --retry 20 --retry-delay 10 --retry-all-errors -o /dev/null https://mithun-srinivasan.github.io/ditch-windows/install.ps1
       - name: Install (Windows PowerShell)
         if: matrix.shell == 'powershell'
         shell: powershell

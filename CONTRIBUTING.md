@@ -18,3 +18,7 @@ cargo fmt
 ## Reporting a bug
 
 Include the output of `ditch-windows --version`, your Windows version, and the relevant lines from `%APPDATA%\ditch-windows\logs`. Remove file and network names you do not want to share.
+
+## Releasing
+
+Raise `version` in `Cargo.toml` and `Cargo.lock`, add `docs/releases/vX.Y.Z.md`, and push to `main`. When every check passes, CI publishes the release, updates the website and tests the installer.

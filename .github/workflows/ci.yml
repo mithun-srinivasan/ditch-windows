@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
 
 permissions:
@@ -11,10 +10,12 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
+  # Fixed, so a new Rust release cannot break an unrelated change.
+  RUSTUP_TOOLCHAIN: 1.97.1
 
 jobs:
   test:
@@ -25,7 +26,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt
       - uses: Swatinem/rust-cache@v2
       - name: Get restic (Linux)
         if: runner.os == 'Linux'
@@ -47,7 +49,7 @@ jobs:
         run: cargo test --locked --lib snapshot_for_website -- --ignored
         env:
           DITCH_SNAPSHOT: ${{ runner.temp }}/preview.html
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: runner.os == 'Linux'
         with:
           name: website-preview
@@ -62,8 +64,8 @@ jobs:
           - { name: x64, target: x86_64-pc-windows-msvc }
           - { name: arm64, target: aarch64-pc-windows-msvc }
     steps:
-      - uses: actions/checkout@v4
-      - run: rustup target add ${{ matrix.target }}
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.97.1 --profile minimal --target ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
@@ -74,7 +76,7 @@ jobs:
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive -DestinationPath dist/ditch-windows-${{ matrix.name }}.zip `
             -Path target/${{ matrix.target }}/release/ditch-windows.exe, LICENSE, README.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ditch-windows-${{ matrix.name }}
           path: dist/*.zip
@@ -85,8 +87,8 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ditch-windows-x64
       - shell: pwsh
@@ -106,14 +108,47 @@ jobs:
     name: Docker demo
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t ditch-windows-demo .
       - run: docker run --rm ditch-windows-demo demo --apply
+
+  # Publishes a release when the version in Cargo.toml does not have one yet.
+  release:
+    name: Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, build, windows, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ditch-windows-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test -n "$version"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          test -f "docs/releases/v$version.md"
+          cd dist
+          test -f ditch-windows-x64.zip
+          test -f ditch-windows-arm64.zip
+          sha256sum *.zip > SHA256SUMS
+          gh release create "v$version" *.zip SHA256SUMS --target "$GITHUB_SHA" \
+            --title "ditch-windows $version" --notes-file "../docs/releases/v$version.md"
 
   site:
     name: Website
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, build, windows, docker]
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -123,8 +158,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: website-preview
           path: preview
@@ -142,32 +177,13 @@ jobs:
             --window-size=1200,630 --virtual-time-budget=3000 \
             --screenshot="$PWD/site/og.png" "file://$PWD/site-src/og.html"
           test -s site/og.png
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
-  release:
-    name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, build, windows, docker]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: ditch-windows-*
-          merge-multiple: true
-          path: dist
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          test "v$version" = "$GITHUB_REF_NAME"
-          cd dist
-          sha256sum *.zip > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS --title "ditch-windows $version" --generate-notes
+  installer:
+    name: Installer
+    needs: site
+    uses: ./.github/workflows/install.yml
