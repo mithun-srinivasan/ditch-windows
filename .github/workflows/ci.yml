@@ -5,10 +5,16 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   test:
@@ -20,133 +26,110 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23.x'
-          cache: true
-      - name: Vet
-        run: go vet ./...
+      - uses: Swatinem/rust-cache@v2
+      - name: Get restic (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://github.com/restic/restic/releases/download/v0.19.1/restic_0.19.1_linux_amd64.bz2 | bunzip2 > "$RUNNER_TEMP/restic"
+          chmod +x "$RUNNER_TEMP/restic"
+          echo "DITCH_RESTIC_BINARY=$RUNNER_TEMP/restic" >> "$GITHUB_ENV"
+      - name: Get restic (Windows)
+        if: runner.os == 'Windows'
+        run: cargo run --locked -- setup
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
       - name: Test
-        run: go test ./...
+        run: cargo test --locked
+      - name: Draw the interface for the website
+        if: runner.os == 'Linux'
+        run: cargo test --locked --lib snapshot_for_website -- --ignored
+        env:
+          DITCH_SNAPSHOT: ${{ runner.temp }}/preview.html
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: website-preview
+          path: ${{ runner.temp }}/preview.html
 
-  lint:
-    name: Format and lint
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { name: x64, target: x86_64-pc-windows-msvc }
+          - { name: arm64, target: aarch64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
         with:
-          go-version: '1.23.x'
-          cache: true
-      - name: Check formatting
-        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+          key: ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -DestinationPath dist/ditch-windows-${{ matrix.name }}.zip `
+            -Path target/${{ matrix.target }}/release/ditch-windows.exe, LICENSE, README.md
+      - uses: actions/upload-artifact@v4
         with:
-          version: v1.61.0
-          args: ./...
+          name: ditch-windows-${{ matrix.name }}
+          path: dist/*.zip
+          if-no-files-found: error
 
-  ui:
-    name: Build UI
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-          cache: 'npm'
-          cache-dependency-path: ui/package-lock.json
-      - name: Install UI deps
-        run: npm ci
-        working-directory: ui
-      - name: Typecheck
-        run: npm run typecheck
-        working-directory: ui
-      - name: Build UI bundle
-        run: npm run build
-        working-directory: ui
-
-  ui-exe:
-    name: Build standalone TUI
+  windows:
+    name: Pack up and restore a real Windows
+    needs: build
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: '26'
-          cache: 'npm'
-          cache-dependency-path: ui/package-lock.json
-      - name: Install UI deps
-        run: npm ci
-        working-directory: ui
-      - uses: oven-sh/setup-bun@v2
-      - name: Compile standalone TUI
-        run: npm run build:exe:x64
-        working-directory: ui
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ditch-windows-tui
-          path: ui/dist/ditch-windows-tui.exe
-          if-no-files-found: error
-
-  build:
-    name: Build windows/${{ matrix.arch }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        arch: [amd64, arm64]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23.x'
-          cache: true
-      - name: Build
+          name: ditch-windows-x64
+      - shell: pwsh
+        run: Expand-Archive ditch-windows-x64.zip app
+      - name: Backup and restore
+        shell: pwsh
+        run: ./scripts/windows-e2e.ps1 -Exe "$PWD/app/ditch-windows.exe"
+      - name: Full-screen interface
+        shell: pwsh
         env:
-          GOOS: windows
-          GOARCH: ${{ matrix.arch }}
-          CGO_ENABLED: '0'
-        run: go build -trimpath -o dist/ditch-windows-${{ matrix.arch }}.exe ./cmd/ditch-windows
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ditch-windows-windows-${{ matrix.arch }}
-          path: dist/ditch-windows-${{ matrix.arch }}.exe
-          if-no-files-found: error
+          PYTHONIOENCODING: utf8
+        run: |
+          pip install --quiet pywinpty pyte
+          python scripts/ptyrun.py app/ditch-windows.exe
 
   docker:
-    name: Docker demo smoke test
+    name: Docker demo
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build demo image
-        run: docker build -t ditch-windows-demo:ci .
-      - name: Run automated demo
-        run: docker run --rm ditch-windows-demo:ci
+      - run: docker build -t ditch-windows-demo .
+      - run: docker run --rm ditch-windows-demo demo --apply
 
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, lint, ui, ui-exe, build, docker]
+    needs: [test, build, windows, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.23.x'
-          cache: true
-      - name: Fetch standalone TUI
-        uses: actions/download-artifact@v4
-        with:
-          name: ditch-windows-tui
-          path: ui/dist
-      - uses: goreleaser/goreleaser-action@v6
-        with:
-          distribution: goreleaser
-          version: '~> v2'
-          args: release --clean
+          pattern: ditch-windows-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME"
+          cd dist
+          sha256sum *.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS --title "ditch-windows $version" --generate-notes

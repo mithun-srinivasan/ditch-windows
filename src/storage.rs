@@ -1,0 +1,174 @@
+//! Turns what a person types as a backup location into a restic repository.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Result, bail};
+
+use crate::paths;
+
+/// Accepts a folder, a drive (`E:` or `usb:E:`), `s3:`, `rclone:` and the
+/// other network backends restic understands.
+pub fn parse(spec: &str) -> Result<String> {
+    let spec = spec.trim().trim_matches('"').trim();
+    if spec.is_empty() {
+        bail!("enter a folder, a drive such as E:, or a restic URL");
+    }
+    let lower = spec.to_ascii_lowercase();
+    if lower.starts_with("local:") {
+        return folder(&spec[6..]);
+    }
+    if lower.starts_with("usb:") {
+        let rest = spec[4..].trim();
+        if !starts_with_drive(rest) {
+            bail!("a USB location needs a drive letter, for example usb:E:");
+        }
+        return folder(rest);
+    }
+    if lower.starts_with("s3:") {
+        return s3(&spec[3..]);
+    }
+    if lower.starts_with("rclone:") {
+        if !spec[7..].contains(':') {
+            bail!("an rclone location looks like rclone:remote:path");
+        }
+        return Ok(spec.to_string());
+    }
+    if ["sftp:", "rest:", "b2:", "azure:", "gs:", "swift:"]
+        .iter()
+        .any(|p| lower.starts_with(p))
+    {
+        return Ok(spec.to_string());
+    }
+    folder(spec)
+}
+
+fn starts_with_drive(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
+}
+
+fn folder(path: &str) -> Result<String> {
+    let path = path.trim();
+    if path.is_empty() {
+        bail!("the backup folder is empty");
+    }
+    // A bare drive means "a folder on that drive", never the drive root.
+    if starts_with_drive(path) && path[2..].trim_matches(['\\', '/']).is_empty() {
+        return Ok(format!("{}\\ditch-windows-repo", path[..2].to_uppercase()));
+    }
+    if starts_with_drive(path) && !path[2..].starts_with(['\\', '/']) {
+        bail!("write the full path after the drive letter, for example D:\\Backups");
+    }
+    let expanded = match path.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with(['\\', '/']) => {
+            paths::home_dir()?.join(rest.trim_start_matches(['\\', '/']))
+        }
+        _ => PathBuf::from(path),
+    };
+    if starts_with_drive(path) || expanded.is_absolute() {
+        return Ok(expanded.to_string_lossy().into_owned());
+    }
+    // Relative paths would silently change meaning with the current folder.
+    Ok(std::env::current_dir()?
+        .join(expanded)
+        .to_string_lossy()
+        .into_owned())
+}
+
+fn s3(rest: &str) -> Result<String> {
+    if let Some(bucket) = rest.strip_prefix("//") {
+        let bucket = bucket.trim_matches('/');
+        if bucket.is_empty() {
+            bail!("the S3 location needs a bucket name");
+        }
+        return Ok(format!("s3:s3.amazonaws.com/{bucket}"));
+    }
+    let after_scheme = rest.split_once("://").map_or(rest, |(_, r)| r);
+    match after_scheme.split_once('/') {
+        Some((host, bucket)) if !host.is_empty() && !bucket.trim_matches('/').is_empty() => {
+            Ok(format!("s3:{rest}"))
+        }
+        _ => bail!("an S3 location looks like s3:s3.amazonaws.com/bucket/folder"),
+    }
+}
+
+/// The folder of a repository that lives on a local disk.
+pub fn local_path(repo: &str) -> Option<&Path> {
+    let remote = !starts_with_drive(repo)
+        && repo
+            .split_once(':')
+            .is_some_and(|(scheme, _)| scheme.chars().all(|c| c.is_ascii_alphanumeric()));
+    (!remote).then(|| Path::new(repo))
+}
+
+/// Hides credentials embedded in a repository URL.
+pub fn redact(repo: &str) -> String {
+    if let Some((scheme, rest)) = repo.split_once("://") {
+        let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+        if let Some((user, host)) = host.rsplit_once('@') {
+            let user = user.split(':').next().unwrap_or_default();
+            return format!("{scheme}://{user}:***@{host}/{path}");
+        }
+    }
+    repo.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_locations() {
+        for (input, want) in [
+            ("E:", "E:\\ditch-windows-repo"),
+            ("e:\\", "E:\\ditch-windows-repo"),
+            ("usb:e:", "E:\\ditch-windows-repo"),
+            ("usb:E:\\backups", "E:\\backups"),
+            ("\"D:\\My Backups\"", "D:\\My Backups"),
+            ("local:D:\\x", "D:\\x"),
+            ("s3://bucket/prefix", "s3:s3.amazonaws.com/bucket/prefix"),
+            (
+                "s3:https://minio.test:9000/b/p",
+                "s3:https://minio.test:9000/b/p",
+            ),
+            ("rclone:gdrive:ditch", "rclone:gdrive:ditch"),
+            ("sftp:me@host:/srv", "sftp:me@host:/srv"),
+        ] {
+            assert_eq!(parse(input).unwrap(), want, "{input}");
+        }
+    }
+
+    #[test]
+    fn rejects_incomplete_locations() {
+        for bad in [
+            "",
+            "  ",
+            "usb:",
+            "usb:backups",
+            "s3:",
+            "s3://",
+            "s3:host",
+            "rclone:x",
+            "D:x",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn knows_local_from_remote() {
+        assert!(local_path("D:\\x").is_some());
+        assert!(local_path("/srv/x").is_some());
+        assert!(local_path("s3:host/b").is_none());
+        assert!(local_path("rclone:a:b").is_none());
+    }
+
+    #[test]
+    fn redacts_credentials() {
+        assert_eq!(
+            redact("rest:https://me:secret@host:8000/r"),
+            "rest:https://me:***@host:8000/r"
+        );
+        assert_eq!(redact("D:\\x"), "D:\\x");
+    }
+}
