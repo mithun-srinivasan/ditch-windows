@@ -1,5 +1,5 @@
 # Installs ditch-windows for the current user:
-#   irm https://ditch-windows.vercel.app/install.ps1 | iex
+#   irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
 # No administrator rights needed. To uninstall, delete the folder below.
 & {
     $ErrorActionPreference = 'Stop'

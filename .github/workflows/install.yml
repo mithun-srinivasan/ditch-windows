@@ -1,0 +1,35 @@
+name: Check the installer
+
+# Runs the published install command on a clean Windows machine.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - name: Install (Windows PowerShell)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
+      - name: Install (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
+      - name: Check
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\ditch-windows"
+          & "$dir\ditch-windows.exe" --version
+          if ($LASTEXITCODE) { throw 'The program does not start' }
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if ($path -notcontains $dir) { throw 'PATH was not updated' }

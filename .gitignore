@@ -4,7 +4,6 @@
 *.log
 .idea/
 .vscode/
-.vercel/
 .DS_Store
 Thumbs.db
 config.yaml

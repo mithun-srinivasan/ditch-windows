@@ -6,14 +6,14 @@ Reinstalling Windows takes twenty minutes. Getting *your* PC back takes a weeken
 
 It is a free, open-source terminal tool: one small `.exe`, nothing else to install.
 
-[Website](https://ditch-windows.vercel.app) | [Download](https://github.com/mithun-srinivasan/ditch-windows/releases/latest) | [![CI](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml)
+[Website](https://mithun-srinivasan.github.io/ditch-windows) | [Download](https://github.com/mithun-srinivasan/ditch-windows/releases/latest) | [![CI](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml)
 
 ## Install
 
 In PowerShell:
 
 ```powershell
-irm https://ditch-windows.vercel.app/install.ps1 | iex
+irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
 ```
 
 Or download the zip for your PC from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest) and unpack it anywhere. The program is not code-signed yet, so Windows may show a SmartScreen warning for a file you downloaded in the browser.
