@@ -1,0 +1,50 @@
+const boxes = [
+  ["Files", "Documents, Desktop, Pictures and Downloads, or any folders you list. Unchanged data is stored only once, so later backups are quick.", "Into the same folders, even if Windows keeps them somewhere new, such as inside OneDrive."],
+  ["Apps", "Every app winget can reinstall, plus a list of the ones it cannot.", "winget installs the latest versions for you. The rest becomes a checklist to tick off."],
+  ["Wi-Fi", "Your saved networks and their passwords. They are stored only inside the encrypted backup.", "Added back to Windows, so the new install connects by itself."],
+  ["Fonts", "Fonts you or your apps added. The ones that come with Windows are skipped.", "Installed and registered. Run as administrator to install them for everyone on the PC."],
+  ["Theme", "Wallpaper, accent color, and light or dark mode.", "Applied right away. No other registry settings are touched."],
+  ["Defaults", "Which app opens which link and file type.", "As a checklist. Windows only lets you change these yourself, in Settings."],
+];
+
+const list = document.querySelector(".boxes");
+const slips = document.querySelector(".slips");
+
+boxes.forEach(([name, saved, back], i) => {
+  list.insertAdjacentHTML("beforeend", `
+    <button class="box" type="button" role="tab" id="box-${i}" aria-controls="slip-${i}" aria-label="${name}">
+      <svg viewBox="0 -52 140 162" aria-hidden="true">
+        <path class="dark" d="M10 32 L30 12 H110 L130 32 Z"/>
+        <path class="flap l" d="M10 32 L30 12 H70 V32 Z"/>
+        <path class="flap r" d="M130 32 L110 12 H70 V32 Z"/>
+        <path class="side" d="M10 32 H130 V108 H10 Z"/>
+        <path class="tape" d="M61 12 H79 V52 H61 Z"/>
+        <text x="70" y="82">${name}</text>
+      </svg>
+    </button>`);
+  slips.insertAdjacentHTML("beforeend", `
+    <div class="slip" role="tabpanel" id="slip-${i}" aria-labelledby="box-${i}" tabindex="0">
+      <div><h3>What goes in</h3><p>${saved}</p></div>
+      <div><h3>How it comes back</h3><p>${back}</p></div>
+    </div>`);
+});
+
+const tabs = [...list.children];
+function open(index) {
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("aria-selected", i === index);
+    tab.tabIndex = i === index ? 0 : -1;
+    slips.children[i].hidden = i !== index;
+  });
+}
+tabs.forEach((tab, i) => tab.addEventListener("click", () => open(i)));
+list.addEventListener("keydown", (e) => {
+  const now = tabs.indexOf(document.activeElement);
+  const next = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  const i = (next + tabs.length) % tabs.length;
+  open(i);
+  tabs[i].focus();
+});
+open(0);
