@@ -34,13 +34,7 @@ docker run --rm -it ditch-windows-demo demo --interactive
 
 ## Find your way around
 
-Read in this order. It takes about an hour:
-
-1. [Architecture](ARCHITECTURE.md), up to "Restoring"
-2. `src/engine.rs`: `Engine::backup`, then `open`, `preview` and `restore`
-3. `src/modules/theme.rs`, the simplest real module
-4. `src/modules/files.rs` and `src/restore_files.rs`
-5. `src/tui/mod.rs`, if you want to work on the interface
+[Every file and its job](FILES.md) is a map of the project. The files marked with a star are the ones to read first. It takes about an hour, after [Architecture](ARCHITECTURE.md) up to "Restoring".
 
 Every item has a doc comment, private ones too. To read them as a website:
 
@@ -77,6 +71,7 @@ cargo fmt
 | Integration | `tests/engine.rs` | The real engine and the real restic, on made-up files |
 | Windows to Linux | `tests/linux.rs` | The real program restores a Windows-style backup. The tools of the desktop are replaced by scripts that write down how they were called |
 | Real Linux tools | `scripts/linux-e2e.sh` | The same restore with the real NetworkManager, Flatpak and GNOME settings on Ubuntu |
+| Documentation | `tests/docs.rs`, `tests/site.rs` | Every file is on the map, links work, long functions are explained, and the website is translated |
 | Examples | in doc comments | That the examples are right |
 | Real Windows | `scripts/windows-e2e.ps1` | Back up a machine, change it, restore it, compare |
 | Real terminal | `scripts/ptyrun.py` | Presses keys in a real Windows terminal and reads the screen |
@@ -177,7 +172,7 @@ In the code, wrap a new text in `t("…")`, in `tf("… {} …", &[&value])` if 
 
 **Code.** Keep it small. Prefer the standard library to a new dependency, and one clear function to a framework. Only `platform.rs` may contain `unsafe`, and each block says in a `SAFETY` comment why it is sound.
 
-**Comments** say what the code cannot: why something is done, what surprised us, what must stay true. CI rejects an item without a doc comment.
+**Comments** say what the code cannot: why something is done, what surprised us, what must stay true. CI rejects an item without a doc comment, and a function of more than 40 lines without a comment inside.
 
 **Messages** are for people who just want their PC back. Say what happened and what to do next. Avoid jargon and blame.
 
@@ -216,12 +211,12 @@ The terminal picture on the website is drawn by a test from the real interface, 
 
 Versions follow [semantic versioning](https://semver.org). Within 1.x, older backups must open, and commands, options, exit codes and settings must keep their meaning.
 
-After the release, build and upload the packages:
+When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.
+
+Then add the packages, and commit the two files that this changes:
 
 ```sh
-python3 packaging/deb.py PROGRAM X.Y.Z amd64 .   # and arm64, with the released Linux programs
+packaging/release.sh X.Y.Z
 ```
 
-Then change the version and checksums in `packaging/arch/PKGBUILD` and `packaging/scoop/ditch-windows.json`.
-
-When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.
+If the interface looks different, draw the screenshots again with `media/make.py`.

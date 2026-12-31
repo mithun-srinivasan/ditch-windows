@@ -93,6 +93,7 @@ impl Module for Files {
     fn backup(&self, e: &Engine, id: &str, dir: &Path) -> Result<Captured> {
         let mut captured = Captured::default();
         let (mut roots, mut sources) = (Vec::new(), Vec::<PathBuf>::new());
+        // Find each folder on this PC. Two names can lead to the same one.
         for pattern in &e.profile.include_globs {
             let root = include_folder(pattern)?;
             let source = locate(e, &root)?;
@@ -117,6 +118,7 @@ impl Module for Files {
             excludes.push(repo.to_string_lossy().into_owned());
         }
         excludes.push(e.data_dir.to_string_lossy().into_owned());
+        // Only administrators can read files that other programs have open.
         let vss = platform::is_elevated();
         util::write_json(
             &dir.join("files.json"),
@@ -144,6 +146,7 @@ impl Module for Files {
             },
             &|p| e.emit(Event::Progress(p)),
         )?;
+        // The backup is good, but say what is not in it.
         if !saved.unreadable.is_empty() {
             for line in &saved.unreadable {
                 e.say(format!("Not saved: {line}"));
@@ -219,6 +222,8 @@ impl Module for Files {
                     e.emit(Event::Progress(p));
                 })
                 .and_then(|()| merge_tree(stage.path(), &target, &mut policy));
+            // Stopping ends the restore. Any other problem only costs this
+            // folder.
             match restored {
                 Ok(stats) => total.add(stats),
                 Err(err) if err.is::<crate::proc::Cancelled>() => return Err(err),

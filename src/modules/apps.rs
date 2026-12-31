@@ -201,9 +201,11 @@ impl Module for Apps {
             .push(format!("Checklist of other apps: {}", list.display()));
 
         let export: Export = util::read_json(&dir.join("apps.json"))?;
+        // There may be nothing for winget to do.
         if export.sources.iter().all(|s| s.packages.is_empty()) {
             return Ok(result);
         }
+        // Keep what is installed, and go on when an app is no longer available.
         let mut cmd = winget()?;
         cmd.args([
             "import",

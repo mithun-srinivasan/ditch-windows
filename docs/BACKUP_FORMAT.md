@@ -1,6 +1,6 @@
 # Backup format
 
-What ditch-windows writes into a restic repository. This is schema version 1, shared by v0.1 and v0.2.
+What ditch-windows writes into a restic repository. This is schema version 1, which every version so far uses.
 
 You can read all of it with restic alone. See [opening a backup without ditch-windows](STORAGE.md#opening-a-backup-without-ditch-windows).
 
@@ -50,7 +50,7 @@ A module that was not selected has no folder.
 {
   "schema_version": 1,
   "backup_id": "20261230T181500Z-a1b2c3",
-  "tool_version": "0.2.1",
+  "tool_version": "1.0.1",
   "os": "windows",
   "arch": "x86_64",
   "hostname": "OLD-LAPTOP",

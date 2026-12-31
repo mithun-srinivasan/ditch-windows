@@ -15,7 +15,7 @@ Only two things matter for getting your PC back: **the repository** and **your p
 
 On Linux, read `~/.config/ditch-windows` for `%APPDATA%\ditch-windows`. Set `DITCH_WINDOWS_HOME` to use a different folder. Backup records contain app and folder counts, your PC name and your user name. Logs can contain file names and Wi-Fi network names, never passwords.
 
-Keep the `restored` folder while you use a restored wallpaper: Windows loads it from there.
+Keep the `restored` folder while you use a restored wallpaper: your desktop loads it from there.
 
 ## Opening a backup without ditch-windows
 
@@ -26,11 +26,13 @@ restic -r E:\ditch-windows-repo snapshots
 restic -r E:\ditch-windows-repo restore SNAPSHOT_ID --target C:\recovered
 ```
 
+On Linux, use the path of the drive, such as `/run/media/me/USB/ditch-windows-repo`.
+
 Files are in the snapshots tagged `kind=files`.
 
 ## Free space
 
-Restoring files needs free space on the Windows drive for the largest folder you restore, because files are unpacked and checked before they are moved into place.
+Restoring files needs free space on the drive with your home folder for the largest folder you restore, because files are unpacked and checked before they are moved into place.
 
 ## Removing old backups
 

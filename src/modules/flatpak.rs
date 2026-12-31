@@ -117,6 +117,7 @@ pub fn restore(e: &Engine, ids: &[String], manual: &[String]) -> Result<Restored
         return Ok(result);
     };
     let run = |args: &[&str]| proc::run(Command::new(&flatpak).args(args), |_| true);
+    // Add Flathub for this user only, which needs no administrator.
     let source = "https://dl.flathub.org/repo/flathub.flatpakrepo";
     let out = run(&["remote-add", "--user", "--if-not-exists", "flathub", source])?;
     if !out.ok() {

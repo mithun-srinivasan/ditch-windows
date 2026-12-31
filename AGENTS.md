@@ -32,6 +32,8 @@ Some tests download things or install software. They only run when `CI` is set, 
 
 ## Where things are
 
+The parts you need most. [Every file and its job](docs/FILES.md) has the rest.
+
 | Path | What |
 | --- | --- |
 | `src/engine.rs` | Start here. Runs modules, makes and opens backups |
@@ -63,6 +65,43 @@ Some tests download things or install software. They only run when `CI` is set, 
 | a larger decision | `docs/DESIGN_DECISIONS.md` |
 
 [Adding a module](docs/DEVELOPMENT.md#add-a-module), [matching an app](docs/DEVELOPMENT.md#match-another-app) and [translating](docs/DEVELOPMENT.md#translate) are explained step by step.
+
+## Routines
+
+Do these yourself, without being asked. Each one says when.
+
+### After every change
+
+1. Write or update the comments: a doc comment on every item, and inside a long function a line for each step that is not obvious. Say why, not what. Delete comments that are no longer true.
+2. Update every guide in the table above that the change touches. Read the paragraph around it too, and rewrite it if it no longer reads well.
+3. Add new files to `docs/FILES.md`, and remove deleted ones.
+4. Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. If you cannot run them, say so and read the result of CI.
+
+Tests catch most of what is forgotten: missing comments, files, translations and release notes, and broken links. They cannot tell whether a sentence is *true*. That is your job.
+
+### Asked to "update the docs"
+
+1. Compare each guide with the code it describes: commands and options with `src/main.rs`, settings with `src/config.rs`, stored files with `src/modules/`, tests and CI with `.github/workflows/`.
+2. Look for claims that have aged: "not yet", "for now", version numbers, counts such as the number of apps, and lists of what is untested.
+3. Correct what is wrong. Leave alone what is right: do not rewrite for the sake of it.
+4. Render the Mermaid diagrams that you changed.
+5. Report what was wrong, not only that you are done.
+
+### Asked for a release
+
+1. Choose the version: fixes raise the last number, new features the middle one.
+2. Follow [Release](docs/DEVELOPMENT.md#release). Write the notes for users: what is new for them, what is not tested, how to update.
+3. Push, and wait for CI. Nothing is released if a check fails.
+4. Run `packaging/release.sh X.Y.Z`, and commit `packaging/`.
+5. Check that the install commands give the new version.
+
+### Asked to add an app, a language or a module
+
+Follow [matching an app](docs/DEVELOPMENT.md#match-another-app), [translating](docs/DEVELOPMENT.md#translate) or [adding a module](docs/DEVELOPMENT.md#add-a-module). Check that both ids of an app exist before you add it. Ask a speaker to check a translation, and say so if nobody has.
+
+### Asked to change the logo or the interface
+
+Edit `site-src/logo.py`, never the `.svg` files. Run it, then `site-src/icon.py`, then `media/make.py` with the preview from CI. Look at every picture at its real size before you publish it.
 
 ## Style
 

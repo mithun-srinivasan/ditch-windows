@@ -7,8 +7,9 @@ Bug reports, ideas, documentation and code are all welcome. You do not need to k
 [Open an issue](https://github.com/mithun-srinivasan/ditch-windows/issues) with:
 
 - what you did, what you expected, and what happened instead
-- the output of `ditch-windows --version`, and your version of Windows
-- the relevant lines from `%APPDATA%\ditch-windows\logs`
+- the output of `ditch-windows --version`
+- your version of Windows, or your distribution and desktop
+- the relevant lines from `%APPDATA%\ditch-windows\logs` or `~/.config/ditch-windows/logs`
 
 Logs can contain names of files and networks. Remove what you do not want to share.
 

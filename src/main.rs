@@ -160,6 +160,7 @@ const PARTIAL: u8 = 3;
 fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
         None | Some(Cmd::Tui) => {
+            // Drawing and reading keys only works in a terminal, not in a pipe.
             if !(io::stdout().is_terminal() && io::stdin().is_terminal()) {
                 bail!(
                     "the full-screen interface needs a terminal; see `ditch-windows --help` for commands"
@@ -269,6 +270,7 @@ fn config(action: ConfigCmd) -> Result<()> {
     match action {
         ConfigCmd::Path => println!("{}", path.display()),
         ConfigCmd::Init { repo } => {
+            // Never overwrite settings that someone may have edited.
             if path.exists() {
                 bail!(
                     "{} already exists; edit it, or use `setup --repo` to change the location",
@@ -285,6 +287,7 @@ fn config(action: ConfigCmd) -> Result<()> {
         ConfigCmd::Show => {
             let cfg = Config::load(&path)?;
             println!("Config:          {}", path.display());
+            // A location can contain a password, so show it without.
             let repo = if cfg.repo_url.is_empty() {
                 "not set; run `ditch-windows setup`".into()
             } else {
@@ -438,6 +441,7 @@ fn restore(
     only: &[String],
 ) -> Result<ExitCode> {
     let backup = engine.open(id)?;
+    // Everything in the backup, unless --only names some.
     let selected: Vec<String> = if only.is_empty() {
         backup.manifest.modules.keys().cloned().collect()
     } else {
@@ -449,6 +453,7 @@ fn restore(
     {
         bail!("this backup has no \"{bad}\"");
     }
+    // Always show the preview, with --apply as well.
     let previews = engine.preview(&backup);
     proc::check_cancelled()?;
     print_preview(&backup, &previews, &selected);
@@ -463,6 +468,7 @@ fn restore(
     if engine.config.conflict_mode == ConflictMode::AskPerItem && io::stdin().is_terminal() {
         engine.ask = Some(Box::new(ask_about));
     }
+    // The preview said what cannot be restored, so leave that out.
     let usable: Vec<String> = previews
         .into_iter()
         .filter(|p| p.unavailable.is_none() && selected.contains(&p.name))

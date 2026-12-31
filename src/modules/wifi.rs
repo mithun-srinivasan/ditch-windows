@@ -128,6 +128,7 @@ pub fn store(e: &Engine, id: &str, dir: &Path, secret: &SecretDir) -> Result<Cap
             count(locked, "network")
         ));
     }
+    // This file lists names only.
     util::write_json(
         &dir.join("wifi.json"),
         &Saved {
@@ -136,6 +137,7 @@ pub fn store(e: &Engine, id: &str, dir: &Path, secret: &SecretDir) -> Result<Cap
             profiles: names,
         },
     )?;
+    // The passwords go straight into the encrypted repository.
     if !files.is_empty() {
         let mut tags = e.tags(id, "wifi");
         tags.push("module=wifi".into());

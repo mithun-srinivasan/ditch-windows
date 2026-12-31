@@ -657,6 +657,7 @@ impl App {
         if self.move_cursor(key.code, HOME_MENU.len()) {
             return;
         }
+        // Enter takes the selected row, and a letter jumps to its own.
         let choice = match key.code {
             KeyCode::Enter => self.cursor,
             KeyCode::Char('b') => 0,
@@ -669,6 +670,8 @@ impl App {
         };
         match choice {
             0 => {
+                // Offer everything that can be saved here, with the profile's
+                // choice ticked.
                 let enabled = if self.demo {
                     demo::MODULES.map(String::from).to_vec()
                 } else {

@@ -56,6 +56,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         ..full
     };
     frame.render_widget(Block::new().style(Style::new().fg(PURPLE).bg(YELLOW)), band);
+    // Center the content in a wide terminal.
     let width = full.width.min(WIDTH);
     let area = Rect {
         x: full.x + (full.width - width) / 2,
@@ -335,6 +336,7 @@ fn row(selected: bool, width: u16, spans: Vec<Span<'static>>) -> Line<'static> {
 /// The main menu, next to a summary of the backups when there is room.
 fn home(frame: &mut Frame, area: Rect, app: &App) {
     let wide = area.width >= 72;
+    // Side by side, or below each other in a narrow window.
     let [left, right] = if wide {
         Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
             .spacing(1)
@@ -356,12 +358,14 @@ fn home(frame: &mut Frame, area: Rect, app: &App) {
         ));
     }
     lines.push(Line::default());
+    // Explain the selected row below the list.
     let about = HOME_MENU.get(app.cursor).map_or("", |(_, about)| about);
     if !about.is_empty() {
         lines.push(quiet(t(about)));
     }
     text(frame, menu, lines);
 
+    // What is known about the backups.
     let status = panel(frame, right, t("Your backups"), TEXT);
     let mut lines = match app.backups.first() {
         Some(b) => vec![
@@ -522,6 +526,7 @@ fn busy(frame: &mut Frame, area: Rect, app: &App) {
     };
     let area = panel(frame, area, title, TEXT);
     let steps = work.steps.len() as u16;
+    // The steps, then the progress bar, and the rest for messages.
     let [top, bar, log] = Layout::vertical([
         Constraint::Length(if steps == 0 { 0 } else { steps + 1 }),
         Constraint::Length(2),
@@ -563,6 +568,7 @@ fn busy(frame: &mut Frame, area: Rect, app: &App) {
             gauge,
         );
     }
+    // Show the latest messages that fit.
     let room = log.height as usize;
     let lines = work
         .log
@@ -599,6 +605,7 @@ fn report(frame: &mut Frame, area: Rect, app: &App) {
 fn settings(frame: &mut Frame, area: Rect, app: &App) {
     let area = panel(frame, area, t("Settings"), TEXT);
     let yes = |b: bool| if b { t("yes") } else { t("no") }.to_string();
+    // The order matters: `settings_key` changes a setting by its row.
     let rows = [
         (
             t("Backup location"),
@@ -644,6 +651,7 @@ fn settings(frame: &mut Frame, area: Rect, app: &App) {
 /// A short guide.
 fn help(frame: &mut Frame, area: Rect, app: &App) {
     let area = panel(frame, area, t("Help"), TEXT);
+    // Every line is translated on its own.
     let lines = vec![
         heading(t("Moving from Windows to Linux")),
         Line::raw(t(

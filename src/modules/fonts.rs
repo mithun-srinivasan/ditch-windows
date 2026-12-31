@@ -57,6 +57,8 @@ impl Module for Fonts {
                     .path
                     .extension()
                     .is_some_and(|x| x.eq_ignore_ascii_case("fon"));
+                // Skip bitmap fonts, missing files, fonts of Windows, and
+                // doubles.
                 if bitmap
                     || !font.path.is_file()
                     || (scope == Scope::System && platform::ships_with_windows(&font.path))
@@ -70,6 +72,7 @@ impl Module for Fonts {
                     .unwrap_or_default()
                     .to_string_lossy()
                     .into_owned();
+                // Numbered, because two fonts can have the same file name.
                 let backup_file = format!("files/{:04}-{file_name}", fonts.len());
                 if let Err(e) = copy_file(&font.path, &dir.join(&backup_file)) {
                     captured

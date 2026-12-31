@@ -6,6 +6,7 @@
 | know where your data is | [Where things are stored](STORAGE.md) |
 | understand how it works | [Architecture](ARCHITECTURE.md) |
 | know why it works that way | [Design decisions](DESIGN_DECISIONS.md) |
+| find a file | [Every file and its job](FILES.md) |
 | change the code | [Development guide](DEVELOPMENT.md) |
 | work on it with a coding agent | [AGENTS.md](../AGENTS.md) |
 | read backups with your own tools | [Backup format](BACKUP_FORMAT.md) |
