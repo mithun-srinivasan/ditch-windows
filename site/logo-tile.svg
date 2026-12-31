@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="118 86 790 790"><title>ditch-windows</title>
-<rect x="118" y="86" width="790" height="790" rx="90" fill="#fff"/><g fill="#fff" stroke="#1a1a1a" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round">
-<path fill="#e65c35" stroke-width="8" d="M267 146 293 152 302 122 324 143 343 122 346 162Q315 165 286 180Z"/>
-<circle cx="333" cy="231" r="49.5"/>
-<path d="M295 302H367L448 288.5 532.5 229.5A17 17 0 0 1 552.5 256.5L464 320.5 380 342V516L400 657L399 809A24 24 0 0 1 352 809L351 660L332 548H321L304 665 236.5 814A23.5 23.5 0 0 1 193.5 796L257 655 273 516V373L241 431 227.5 538A16.5 16.5 0 0 1 194.5 534L207 420 254 325Q268 302 295 302Z"/>
-<path fill="none" stroke-width="5" d="M603 255Q626 264 643 282M582 267Q608 273 627 291M552 288Q586 291 609 316"/>
-</g><path fill="#2e3136" d="M562 566H824L798 812A105 32 0 0 1 588 812Z"/><path fill="#191c21" d="M562 566H824L822 582A131 24 0 0 1 564 582Z"/>
-<path fill="none" stroke="#191c21" stroke-width="10" stroke-linecap="round" d="M595 619 611 796M641 628 650 806M693 630V810M745 628 736 806M791 619 775 796"/><path fill="#2f343a" d="M550 528A143 37 0 0 1 836 528V558A143 37 0 0 1 550 558Z"/><ellipse cx="693" cy="528" rx="143" ry="37" fill="#56606a"/><ellipse cx="693" cy="528" rx="128" ry="29" fill="#12171c"/><path fill="#0675d5" d="M687 264 753 324 692 390 627 331ZM761 331 827 391 767 458 700 398ZM620 339 685 399 626 465 559 405ZM693 405 759 465 698 532 633 472Z"/>
-</svg>

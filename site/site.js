@@ -54,11 +54,20 @@ open(0);
 for (const command of document.querySelectorAll(".command")) {
   const code = command.querySelector("code");
   const copy = command.querySelector("button");
+  copy.setAttribute("aria-live", "polite");
+  const label = `Copy the command for ${command.querySelector(".where").textContent.replace(/^[\d. ]*On /, "")}`;
+  copy.setAttribute("aria-label", label);
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(code.textContent);
       copy.textContent = "Copied";
-      setTimeout(() => (copy.textContent = "Copy"), 2000);
+      copy.setAttribute("aria-label", "Copied");
+      copy.classList.add("done");
+      setTimeout(() => {
+        copy.textContent = "Copy";
+        copy.setAttribute("aria-label", label);
+        copy.classList.remove("done");
+      }, 2000);
     } catch {
       // Clipboard access is blocked: select the text so Ctrl+C works.
       getSelection().selectAllChildren(code);

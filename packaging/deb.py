@@ -50,7 +50,7 @@ def main():
         ("usr/share/doc/ditch-windows/copyright", license_text, 0o644),
         (
             "usr/share/icons/hicolor/scalable/apps/ditch-windows.svg",
-            (ROOT / "site/logo-tile.svg").read_bytes(),
+            (ROOT / "site/icon.svg").read_bytes(),
             0o644,
         ),
     ]

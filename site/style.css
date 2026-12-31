@@ -20,7 +20,8 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+::selection { background: var(--rust); color: #fff; }
+html { scrollbar-color: var(--purple) var(--yellow); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { background: #fff; color: var(--purple); font: 1.125rem/1.55 Atkinson, system-ui, sans-serif; }
 h1, h2, .which { font-family: Anybody, Impact, sans-serif; text-wrap: balance; }
 h1 { font-weight: 850; font-stretch: 105%; font-size: clamp(2.5rem, 6vw, 5.25rem); line-height: .98; letter-spacing: -.03em; }
@@ -51,7 +52,10 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .command code { flex: 1; min-width: 0; padding: 1.1rem 1rem; font-size: clamp(.9rem, 1.22vw, 1.05rem); overflow-wrap: anywhere; }
 .where { flex: none; width: 9.5rem; padding: 1.1rem 0 1.1rem 1.35rem; font-weight: 750; color: var(--yellow); }
 .command button { font: inherit; font-weight: 700; color: #fff; background: var(--rust); border: 0; min-width: 7.5rem; cursor: pointer; }
-.command button:hover { background: var(--rust-dark); }
+.command button { transition: background .2s cubic-bezier(.2, .8, .3, 1); }
+.command button.done { background: var(--green); }
+.command button:active { background: var(--rust-dark); }
+.command button:hover:not(.done) { background: var(--rust-dark); }
 .command button:focus-visible { outline-color: #fff; outline-offset: -6px; }
 .small { margin-top: .8rem; font-size: 1rem; }
 .ask { margin-top: clamp(2.25rem, 4vw, 3.25rem); font-size: 1.4rem; letter-spacing: -.01em; }
@@ -117,6 +121,13 @@ h1 .nobr { display: inline-block; }
 dt { font-weight: 750; font-size: 1.25rem; }
 dd { max-width: 60ch; }
 dd a:hover { color: var(--rust); }
+
+.leave { background: var(--yellow); }
+.leave h2 { font-size: clamp(2.5rem, 6vw, 5.25rem); font-weight: 850; line-height: .98; letter-spacing: -.03em; }
+.leave p { margin-top: 1rem; font-size: 1.25rem; }
+.leave .go { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 1.75rem; }
+.button { background: var(--purple); color: #fff; font-weight: 700; text-decoration: none; padding: .9rem 1.5rem; border-radius: 6px; transition: background .2s cubic-bezier(.2, .8, .3, 1); }
+.button:hover { background: var(--rust); }
 
 footer { --focus: var(--yellow); background: var(--navy); color: #fff; padding: 2rem var(--gutter); display: flex; flex-wrap: wrap; gap: .75rem 3rem; justify-content: space-between; font-size: 1rem; }
 footer a { margin-right: 1.25rem; }

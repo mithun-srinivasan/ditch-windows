@@ -1,4 +1,4 @@
-<img src="site/logo-tile.svg" width="240" alt="A stick figure wearing a crown throws a window into a trash bin">
+<img src="site/icon.svg" width="240" alt="A stick figure wearing a crown throws a window into a trash bin">
 
 # ditch-windows
 
