@@ -18,9 +18,19 @@ use crate::{demo, paths, proc};
 pub enum Job {
     /// Open the repository. Answered with `Unlocked`, `NewRepository` or
     /// `WrongPassphrase`.
-    Unlock { config: Config, password: String },
+    Unlock {
+        /// Settings to use, including the location.
+        config: Config,
+        /// The passphrase to try.
+        password: String,
+    },
     /// Create a repository and open it.
-    Create { config: Config, password: String },
+    Create {
+        /// Settings to use, including the location.
+        config: Config,
+        /// The passphrase of the new repository.
+        password: String,
+    },
     /// Back up these modules.
     Backup(Vec<String>),
     /// Open a backup by id and preview it.

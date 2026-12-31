@@ -57,42 +57,33 @@ It does **not** save browser passwords, licenses, drivers, app settings, or file
 
 No backup tool deserves blind trust: keep a second copy of anything you cannot lose.
 
+## How it works
+
+```mermaid
+flowchart LR
+    pc["Your PC<br>apps, files, Wi-Fi,<br>fonts, theme"] -->|back up| dw[ditch-windows]
+    dw -->|encrypted by restic| repo[("USB drive<br>or cloud")]
+    repo -->|preview, then restore| dw2[ditch-windows]
+    dw2 --> new["Fresh Windows"]
+```
+
+One Rust program decides what to save and how to put it back. [restic](https://restic.net) stores and encrypts it, and winget installs your apps. The [architecture guide](docs/ARCHITECTURE.md) explains the rest, with diagrams.
+
 ## Commands
 
-Everything in the full-screen interface also works from scripts.
+Everything in the full-screen interface also works from scripts:
 
 ```text
 ditch-windows                      Open the full-screen interface
-ditch-windows setup --repo E:      Get restic and choose where backups go
 ditch-windows backup               Back up this PC
 ditch-windows list                 List backups
-ditch-windows restore [ID]         Preview a restore
-ditch-windows restore [ID] --apply Restore after a preview and a question
+ditch-windows restore              Preview a restore
+ditch-windows restore --apply      Restore after a preview and a question
 ditch-windows verify               Check the newest backup for damage
 ditch-windows demo                 Try everything on made-up data
 ```
 
-`backup` and `restore` accept `--only files,wifi` to pick parts: `winget`, `default-apps`, `wifi`, `fonts`, `theme`, `files`.
-
-For scripts, set `RESTIC_PASSWORD` or `RESTIC_PASSWORD_FILE`. Exit code `0` means everything worked, `3` means it finished but something was left out, and `1` means it failed.
-
-Run it as administrator to include files that other apps have open and to install fonts for everyone. Everything else works without.
-
-### Backup locations
-
-| Type this | To use |
-| --- | --- |
-| `E:` | A folder on that drive |
-| `D:\Backups\my-pc` | Any folder |
-| `s3:s3.amazonaws.com/bucket/folder` | S3 or compatible storage |
-| `rclone:remote:path` | Anything [rclone](https://rclone.org) supports, such as Google Drive |
-| `sftp:user@host:/path` | A server |
-
-Remote locations use [restic's own settings](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html) for credentials.
-
-### Choosing folders
-
-Run `ditch-windows config path` to find the config file, then edit `include_globs`. Folders are relative to your profile, for example `source/repos`.
+The [user guide](docs/USER_GUIDE.md) covers all options, backup locations such as S3 and Google Drive, settings, scripts and troubleshooting.
 
 ## Coming from v0.1
 
@@ -100,11 +91,17 @@ Version 0.2 is a rewrite in Rust. It reads v0.1 backups and config files. Please
 
 ## Documentation
 
-- [Where things are stored](docs/STORAGE.md)
-- [How it works inside](docs/ARCHITECTURE.md)
-- [Contributing](CONTRIBUTING.md)
-- [Reporting a security problem](SECURITY.md)
+| For users | For contributors |
+| --- | --- |
+| [User guide](docs/USER_GUIDE.md) | [Architecture](docs/ARCHITECTURE.md) |
+| [Where things are stored](docs/STORAGE.md) | [Development guide](docs/DEVELOPMENT.md) |
+| [Reporting a security problem](SECURITY.md) | [Design decisions](docs/DESIGN_DECISIONS.md) |
+| [Release notes](docs/releases) | [Backup format](docs/BACKUP_FORMAT.md) |
+
+## Contributing
+
+Help is welcome, and most of the code can be built and tested without Windows. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or pick something from the [roadmap](docs/ROADMAP.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Not affiliated with Microsoft, the Rust Project or the Rust Foundation.

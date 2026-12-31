@@ -1,0 +1,185 @@
+# Development guide
+
+Everything you need to change ditch-windows and be sure it still works.
+
+- [Set up](#set-up)
+- [Find your way around](#find-your-way-around)
+- [Test](#test)
+- [Add a module](#add-a-module)
+- [Conventions](#conventions)
+- [Continuous integration](#continuous-integration)
+- [Release](#release)
+
+## Set up
+
+You need [Rust](https://rustup.rs) 1.88 or newer and [restic](https://restic.net) 0.19 or newer. On Windows, `cargo run -- setup` downloads restic. Elsewhere, install it with your package manager.
+
+```sh
+git clone https://github.com/mithun-srinivasan/ditch-windows
+cd ditch-windows
+cargo run -- demo --interactive
+```
+
+You do not need Windows for most work. On Linux and macOS the engine, the interface, the demo and the tests all run; only the six real modules need Windows. With Docker, you need neither Rust nor restic:
+
+```sh
+docker build -t ditch-windows-demo .
+docker run --rm -it ditch-windows-demo demo --interactive
+```
+
+> [!WARNING]
+> `cargo run -- backup` and `restore --apply` work on **your real PC**. While developing, stay with `demo` and `cargo test`.
+
+## Find your way around
+
+Read in this order. It takes about an hour:
+
+1. [Architecture](ARCHITECTURE.md), up to "Restoring"
+2. `src/engine.rs`: `Engine::backup`, then `open`, `preview` and `restore`
+3. `src/modules/theme.rs`, the simplest real module
+4. `src/modules/files.rs` and `src/restore_files.rs`
+5. `src/tui/mod.rs`, if you want to work on the interface
+
+Every item has a doc comment, private ones too. To read them as a website:
+
+```sh
+cargo doc --document-private-items --no-deps --open
+```
+
+| I want to… | Look at |
+| --- | --- |
+| change a command or an option | `src/main.rs` |
+| change a screen | `src/tui/view.rs` for looks, `src/tui/mod.rs` for keys |
+| support another kind of location | `src/storage.rs` |
+| read or write another Windows setting | `src/platform.rs` |
+| change a message about restic | `Restic::check` in `src/restic.rs` |
+| change what the demo shows | `src/demo.rs` |
+
+## Test
+
+```sh
+cargo test                                 # unit, integration and documentation tests
+cargo clippy --all-targets -- -D warnings  # lints, including missing documentation
+cargo fmt
+```
+
+`cargo test` only touches temporary folders.
+
+| Tests | Where | What they cover |
+| --- | --- | --- |
+| Unit | at the end of each file | Parsing, safe paths, old formats, conflict rules |
+| Interface | `src/tui/tests.rs` | Keys, every screen at many sizes, readable colors. They draw to memory, not to a terminal |
+| Integration | `tests/engine.rs` | The real engine and the real restic, on made-up files |
+| Examples | in doc comments | That the examples are right |
+| Real Windows | `scripts/windows-e2e.ps1` | Back up a machine, change it, restore it, compare |
+| Real terminal | `scripts/ptyrun.py` | Presses keys in a real Windows terminal and reads the screen |
+
+The two scripts change the machine they run on, so they run on CI only.
+
+**Not covered yet:** installing apps with winget, adding Wi-Fi networks back, and running on ARM64. Help is welcome.
+
+## Add a module
+
+A module saves one thing. As an example, let us save the keyboard layouts.
+
+**1. Reach Windows in one place.** Add the functions to the Windows half of `src/platform.rs`, and a stand-in to the other half:
+
+```rust
+/// The current user's keyboard layouts, in order of preference.
+pub fn keyboard_layouts() -> Vec<String> { /* read the registry */ }
+```
+
+**2. Write the module** in `src/modules/keyboard.rs`:
+
+```rust
+//! Keyboard layouts.
+
+/// The `keyboard` module.
+pub struct Keyboard;
+
+impl Module for Keyboard {
+    fn name(&self) -> &'static str {
+        "keyboard"
+    }
+
+    /// Saves the list of layouts.
+    fn backup(&self, _: &Engine, _: &str, dir: &Path) -> Result<Captured> {
+        let layouts = platform::keyboard_layouts();
+        util::write_json(&dir.join("keyboard.json"), &layouts)?;
+        Ok(Captured {
+            items: layouts.len(),
+            details: count(layouts.len(), "layout"),
+            ..Default::default()
+        })
+    }
+
+    /// Reads the list back. Must not write, and must fail if it is unusable.
+    fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
+        let layouts: Vec<String> = util::read_json(&dir.join("keyboard.json"))?;
+        Ok(ModulePreview {
+            details: count(layouts.len(), "layout"),
+            ..Default::default()
+        })
+    }
+
+    /// Applies the list.
+    fn restore(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
+        /* … */
+    }
+}
+```
+
+**3. Register it** in `src/modules/mod.rs`: declare the file, and add the module to `MODULE_NAMES`, `all()` and `describe()`.
+
+**4. Prove it.** Add a unit test for anything that parses, and extend `scripts/windows-e2e.ps1`: set a value, back up, change the value, restore, compare.
+
+**5. Tell people.** Update the tables in [README.md](../README.md), the [user guide](USER_GUIDE.md#choose-what-is-saved) and the [backup format](BACKUP_FORMAT.md).
+
+Before you start, check that your module follows these rules:
+
+- The name is stored in backups and can never change.
+- Something that could not be saved is a warning in `Captured::warnings`. Return an error only when nothing useful was saved.
+- Secrets go into a `SecretDir` and from there into the repository, never into `dir`. `src/modules/wifi.rs` shows how.
+- Paths from a backup go through `util::safe_join`.
+- If Windows does not let programs change something, write a checklist instead of using a trick.
+
+## Conventions
+
+**Code.** Keep it small. Prefer the standard library to a new dependency, and one clear function to a framework. Only `platform.rs` may contain `unsafe`, and each block says in a `SAFETY` comment why it is sound.
+
+**Comments** say what the code cannot: why something is done, what surprised us, what must stay true. CI rejects an item without a doc comment.
+
+**Messages** are for people who just want their PC back. Say what happened and what to do next. Avoid jargon and blame.
+
+**Errors.** Use `anyhow` with `.context("read the font list")`, worded so that it reads well after "Error:". Add a typed error only if a caller acts on it.
+
+**Commits.** One change per commit, with a subject that completes "This commit will…", such as "Skip bitmap fonts".
+
+## Continuous integration
+
+Every push and pull request runs all of this. A push to `main` also publishes.
+
+```mermaid
+flowchart LR
+    push([Push]) --> test["Format, lint, test<br>Linux and Windows"]
+    push --> build["Build<br>x64 and ARM64"]
+    push --> docker[Docker demo]
+    build --> e2e["Back up and restore<br>a real Windows"]
+    test --> release
+    docker --> release
+    e2e --> release{"main, and a<br>new version?"}
+    release -->|yes| publish[Publish the release]
+    release -->|no| site
+    publish --> site[Update the website]
+    site --> installer["Run the installer<br>on a clean Windows"]
+```
+
+The terminal picture on the website is drawn by a test from the real interface, so it is never out of date. The installer is also checked every Monday.
+
+## Release
+
+1. Raise `version` in `Cargo.toml` and in the `ditch-windows` entry of `Cargo.lock`.
+2. Write `docs/releases/vX.Y.Z.md`. It becomes the text of the release.
+3. Push to `main`.
+
+When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.
