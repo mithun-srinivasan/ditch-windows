@@ -8,7 +8,7 @@ Each idea lists what it needs, where to start in the code, and how we would know
 
 What the project does not do well yet:
 
-- On Linux, the tests check which commands are run, not what a real desktop does with them.
+- KDE Plasma and Cinnamon are supported, but not tested automatically.
 - The list of matching apps is short.
 - On Windows, reinstalling apps, adding Wi-Fi networks and running on ARM64 are not tested automatically.
 - Settings inside apps are not saved.
@@ -47,7 +47,7 @@ A backup is only useful if it is recent.
 
 ### Test on real machines
 
-- **Idea:** cover what is missing above: GNOME and Plasma in a virtual machine, a real NetworkManager, winget with a few small apps, and ARM64 runners.
+- **Idea:** cover what is missing above: Plasma and Cinnamon in a virtual machine, winget with a few small apps, and ARM64 runners.
 - **Skills:** PowerShell, GitHub Actions, Windows
 - **Start at:** `scripts/windows-e2e.ps1`, `.github/workflows/ci.yml`
 - **Done when:** every module is restored on CI, on both processor types

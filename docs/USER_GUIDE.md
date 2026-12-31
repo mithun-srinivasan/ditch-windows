@@ -58,7 +58,7 @@ flowchart LR
 **On Linux**
 
 5. Install Linux and ditch-windows, and plug in the drive.
-6. Give the folder of the backup as the location. A USB drive is usually below `/media` or `/run/media`, for example `/run/media/me/USB/ditch-windows-repo`. For cloud storage, type the same as on Windows.
+6. The location is filled in if the backup is found on a plugged-in drive. Otherwise, type where the drive is, usually below `/media` or `/run/media`. For cloud storage, type the same as on Windows.
 7. Choose **Restore** and look at the preview. Nothing changes until you say yes.
 8. Work through the checklists in `~/.config/ditch-windows/restored`.
 
@@ -243,6 +243,7 @@ Logs are in `%APPDATA%\ditch-windows\logs` or `~/.config/ditch-windows/logs`, on
 
 | You see | What to do |
 | --- | --- |
+| `There is no backup here` | Open the drive in your file manager first, so that Linux makes it available |
 | `that passphrase does not open this repository` | Check Caps Lock and the keyboard layout. A lost passphrase cannot be recovered |
 | `there is no backup repository at … yet` | Check that the drive is plugged in and has the same letter as before |
 | `another backup is using this repository` | Wait for it. If nothing is running, try again: a lock left by a crash is removed automatically |

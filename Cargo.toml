@@ -1,6 +1,6 @@
 [package]
 name = "ditch-windows"
-version = "0.3.0"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Leave Windows for Linux and keep your stuff: apps, Wi-Fi, fonts, theme and files."

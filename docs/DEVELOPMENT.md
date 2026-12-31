@@ -76,13 +76,14 @@ cargo fmt
 | Interface | `src/tui/tests.rs` | Keys, every screen at many sizes, readable colors. They draw to memory, not to a terminal |
 | Integration | `tests/engine.rs` | The real engine and the real restic, on made-up files |
 | Windows to Linux | `tests/linux.rs` | The real program restores a Windows-style backup. The tools of the desktop are replaced by scripts that write down how they were called |
+| Real Linux tools | `scripts/linux-e2e.sh` | The same restore with the real NetworkManager, Flatpak and GNOME settings on Ubuntu |
 | Examples | in doc comments | That the examples are right |
 | Real Windows | `scripts/windows-e2e.ps1` | Back up a machine, change it, restore it, compare |
 | Real terminal | `scripts/ptyrun.py` | Presses keys in a real Windows terminal and reads the screen |
 
-The two scripts change the machine they run on, so they run on CI only.
+The scripts change the machine they run on, so they run on CI only.
 
-**Not covered yet:** installing apps with winget, adding Wi-Fi networks on Windows, running on ARM64, and real Linux desktops: the tests check which commands are run, not what GNOME, Plasma, Flatpak or NetworkManager do with them. Help is welcome.
+**Not covered yet:** installing apps with winget, adding Wi-Fi networks on Windows, connecting to a network, KDE Plasma, Cinnamon, and restoring on ARM64. Help is welcome.
 
 ## Add a module
 
@@ -210,5 +211,7 @@ The terminal picture on the website is drawn by a test from the real interface, 
 1. Raise `version` in `Cargo.toml` and in the `ditch-windows` entry of `Cargo.lock`.
 2. Write `docs/releases/vX.Y.Z.md`. It becomes the text of the release.
 3. Push to `main`.
+
+Versions follow [semantic versioning](https://semver.org). Within 1.x, older backups must open, and commands, options, exit codes and settings must keep their meaning.
 
 When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.
