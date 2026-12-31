@@ -50,7 +50,7 @@ A module that was not selected has no folder.
 {
   "schema_version": 1,
   "backup_id": "20261230T181500Z-a1b2c3",
-  "tool_version": "1.0.1",
+  "tool_version": "1.0.2",
   "os": "windows",
   "arch": "x86_64",
   "hostname": "OLD-LAPTOP",

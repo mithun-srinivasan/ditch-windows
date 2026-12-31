@@ -211,7 +211,7 @@ The terminal picture on the website is drawn by a test from the real interface, 
 
 Versions follow [semantic versioning](https://semver.org). Within 1.x, older backups must open, and commands, options, exit codes and settings must keep their meaning.
 
-When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.
+When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing. On `main`, a new push waits for the run before it, so it cannot interrupt a release.
 
 Then add the packages, and commit the two files that this changes:
 
