@@ -95,7 +95,7 @@ fn backing_up_sends_only_what_is_ticked() {
     let Ok(worker::Job::Backup(names)) = h.jobs.try_recv() else {
         panic!("expected a backup job");
     };
-    assert_eq!(names, ["wifi", "theme", "files"]);
+    assert_eq!(names, ["default-apps", "wifi", "fonts", "theme", "files"]);
     assert_eq!(h.app.screen, Screen::Busy);
 }
 

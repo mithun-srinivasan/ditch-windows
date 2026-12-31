@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use serde_json::json;
 
 use crate::config::{Config, Profile};
@@ -16,7 +16,7 @@ use crate::{paths, util};
 
 /// Published on purpose: it only ever protects made-up data.
 pub const PASSPHRASE: &str = "ditch-demo-only";
-pub const MODULES: [&str; 4] = ["apps", "wifi", "theme", "files"];
+pub const MODULES: [&str; 6] = ["apps", "default-apps", "wifi", "fonts", "theme", "files"];
 
 const HOME: [(&str, &str); 7] = [
     (
@@ -66,9 +66,11 @@ pub fn engine(base: &Path, binary: PathBuf, sink: Sink) -> Result<Engine> {
         home,
         real_home: false,
         modules: vec![
-            Box::new(DemoApps),
+            Box::new(APPS),
+            Box::new(DEFAULT_APPS),
             Box::new(DemoWifi),
-            Box::new(DemoTheme),
+            Box::new(FONTS),
+            Box::new(THEME),
             Box::new(Files),
         ],
         sink,
@@ -102,81 +104,91 @@ fn marker(e: &Engine, name: &str, value: &serde_json::Value) -> Result<Restored>
     })
 }
 
-struct DemoApps;
+/// A made-up item. It is really saved and read back, but never applied.
+struct Sample {
+    name: &'static str,
+    saved: &'static [&'static str],
+    captured: &'static str,
+    preview: &'static str,
+    /// What a real restore would have done.
+    left_out: &'static str,
+}
 
-impl Module for DemoApps {
-    fn name(&self) -> &'static str {
-        "apps"
-    }
+const APPS: Sample = Sample {
+    name: "apps",
+    saved: &[
+        "Git.Git",
+        "Microsoft.VisualStudioCode",
+        "Mozilla.Firefox",
+        "VideoLAN.VLC",
+    ],
+    captured: "4 sample apps",
+    preview: "4 sample apps to install with winget",
+    left_out: "winget was not run",
+};
 
-    fn backup(&self, _: &Engine, _: &str, dir: &Path) -> Result<Captured> {
-        let apps = [
-            "Git.Git",
-            "Microsoft.VisualStudioCode",
-            "Mozilla.Firefox",
-            "VideoLAN.VLC",
-        ];
-        util::write_json(&dir.join("apps.json"), &json!({ "apps": apps }))?;
-        Ok(Captured {
-            items: apps.len(),
-            details: "4 sample apps".into(),
-            ..Default::default()
-        })
-    }
+const DEFAULT_APPS: Sample = Sample {
+    name: "default-apps",
+    saved: &[".html: Firefox", ".mp4: VLC", ".txt: Visual Studio Code"],
+    captured: "3 sample choices saved as a checklist",
+    preview: "checklist of 3 sample choices",
+    left_out: "no checklist was written",
+};
 
-    fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
-        let saved: serde_json::Value = util::read_json(&dir.join("apps.json"))?;
-        let n = saved["apps"].as_array().map_or(0, Vec::len);
-        Ok(ModulePreview {
-            details: format!("{} to install with winget", util::count(n, "sample app")),
-            ..Default::default()
-        })
-    }
+const FONTS: Sample = Sample {
+    name: "fonts",
+    saved: &["Demo Sans", "Demo Mono"],
+    captured: "2 sample fonts",
+    preview: "2 sample fonts",
+    left_out: "no font was installed",
+};
 
-    fn restore(&self, e: &Engine, _: &Path, _: &ModuleStatus) -> Result<Restored> {
-        marker(
-            e,
-            "apps-restored.json",
-            &json!({ "note": "winget was not run" }),
-        )
+const THEME: Sample = Sample {
+    name: "theme",
+    saved: &["dark mode", "accent #0A84FF"],
+    captured: "dark mode, accent #0A84FF",
+    preview: "dark mode, accent #0A84FF",
+    left_out: "the registry was not changed",
+};
+
+impl Sample {
+    fn check(&self, dir: &Path) -> Result<()> {
+        let saved: Vec<String> = util::read_json(&dir.join("sample.json"))?;
+        if saved != self.saved {
+            bail!("the sample data is damaged");
+        }
+        Ok(())
     }
 }
 
-struct DemoTheme;
-
-impl Module for DemoTheme {
+impl Module for Sample {
     fn name(&self) -> &'static str {
-        "theme"
+        self.name
     }
 
     fn backup(&self, _: &Engine, _: &str, dir: &Path) -> Result<Captured> {
-        util::write_json(
-            &dir.join("theme.json"),
-            &json!({ "accent_color": "#0A84FF", "dark_mode": true }),
-        )?;
+        util::write_json(&dir.join("sample.json"), &self.saved)?;
         Ok(Captured {
-            items: 1,
-            details: "dark mode, accent #0A84FF".into(),
+            items: self.saved.len(),
+            details: self.captured.into(),
             ..Default::default()
         })
     }
 
     fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
-        let saved: serde_json::Value = util::read_json(&dir.join("theme.json"))?;
+        self.check(dir)?;
         Ok(ModulePreview {
-            details: format!(
-                "dark mode, accent {}",
-                saved["accent_color"].as_str().unwrap_or("unknown")
-            ),
+            details: self.preview.into(),
             ..Default::default()
         })
     }
 
-    fn restore(&self, e: &Engine, _: &Path, _: &ModuleStatus) -> Result<Restored> {
+    fn restore(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
+        self.check(dir)?;
         marker(
             e,
-            "theme-restored.json",
-            &json!({ "note": "the registry was not changed" }),
+            &format!("{}-restored.json", self.name),
+            &json!({ "note": self.left_out }),
         )
     }
 }
