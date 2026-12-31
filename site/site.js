@@ -13,17 +13,18 @@ const slips = document.querySelector(".slips");
 boxes.forEach(([name, saved, back], i) => {
   list.insertAdjacentHTML("beforeend", `
     <button class="box" type="button" role="tab" id="box-${i}" aria-controls="slip-${i}" aria-label="${name}">
-      <svg viewBox="0 -52 140 162" aria-hidden="true">
+      <svg viewBox="0 -34 140 142" aria-hidden="true">
         <path class="dark" d="M10 32 L30 12 H110 L130 32 Z"/>
         <path class="flap l" d="M10 32 L30 12 H70 V32 Z"/>
         <path class="flap r" d="M130 32 L110 12 H70 V32 Z"/>
-        <path class="side" d="M10 32 H130 V108 H10 Z"/>
+        <path class="side" d="M10 32 H130 V110 H10 Z"/>
         <path class="tape" d="M61 12 H79 V52 H61 Z"/>
         <text x="70" y="82">${name}</text>
       </svg>
     </button>`);
   slips.insertAdjacentHTML("beforeend", `
     <div class="slip" role="tabpanel" id="slip-${i}" aria-labelledby="box-${i}" tabindex="0">
+      <h3 class="which">${name}</h3>
       <div><h3>What goes in</h3><p>${saved}</p></div>
       <div><h3>How it comes back</h3><p>${back}</p></div>
     </div>`);
