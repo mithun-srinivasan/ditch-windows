@@ -180,7 +180,10 @@ mod tests {
         std::fs::create_dir_all(repo.join("snapshots")).unwrap();
         std::fs::write(repo.join("config"), "x").unwrap();
         assert_eq!(parse(&drive).unwrap(), repo.to_string_lossy());
-        assert_eq!(parse(&repo.to_string_lossy()).unwrap(), repo.to_string_lossy());
+        assert_eq!(
+            parse(&repo.to_string_lossy()).unwrap(),
+            repo.to_string_lossy()
+        );
     }
 
     #[test]
