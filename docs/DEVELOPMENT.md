@@ -54,6 +54,7 @@ cargo doc --document-private-items --no-deps --open
 | read or write another Windows setting | `src/platform.rs` |
 | change a message about restic | `Restic::check` in `src/restic.rs` |
 | change what the demo shows | `src/demo.rs` |
+| change the icon of the program | `assets/icon.ico`, embedded by `build.rs` |
 
 ## Test
 
