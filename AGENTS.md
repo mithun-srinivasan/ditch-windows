@@ -192,3 +192,4 @@ When something goes wrong that a step here would have prevented, add that step. 
 - Output of Windows tools is translated. Trust exit codes and files, not sentences.
 - `grep -q` after a pipe can fail at random in scripts with `pipefail`. Write to a file first.
 - A push to `main` publishes the website, and a release if the version in `Cargo.toml` is new. See [Release](docs/DEVELOPMENT.md#release).
+- If only the Website job fails, do not rerun that job: it uploads the site twice, and the deploy step refuses two copies. Start a new run by pushing. The website that is live stays up meanwhile.
