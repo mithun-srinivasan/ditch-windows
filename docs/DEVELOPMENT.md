@@ -169,6 +169,8 @@ The English text in the code is the key, so nothing has to be named. To add a la
 2. Add the language to `LANGUAGES` in `src/lang/mod.rs`.
 3. Run `cargo test`. It lists missing and unused texts, and checks that every screen still fits.
 
+The website has its own texts in `site/lang.js`, with the same languages. Give a new element a `data-t` key and add the key to each language. `cargo test` finds what is missing.
+
 In the code, wrap a new text in `t("…")`, in `tf("… {} …", &[&value])` if it contains values, or in `n("…")` inside a constant.
 
 ## Conventions

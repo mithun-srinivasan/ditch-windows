@@ -19,14 +19,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
 <header class="bar">
   <a class="name" href="./"><img src="logo.svg" width="60" height="68" alt="">ditch-windows</a>
   <nav aria-label="Main">
-    <a href="#inside">What it packs</a>
-    <a href="#demo">Try the demo</a>
-    <a href="#moving">How to move</a>
+    <a href="#inside" data-t="nav-packs">What it packs</a>
+    <a href="#demo" data-t="nav-demo">Try the demo</a>
+    <a href="#moving" data-t="nav-move">How to move</a>
     <a href="https://github.com/mithun-srinivasan/ditch-windows">GitHub</a>
+    <select id="language" aria-label="Language">
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+    </select>
   </nav>
 </header>
 
@@ -34,47 +40,47 @@
   <section class="hero">
     <div class="intro">
       <div>
-        <h1><span class="nobr">Ditch Windows.</span> <span class="nobr">Keep your stuff.</span></h1>
-        <p>Installing Linux takes twenty minutes. Making it feel like yours takes weeks. <span class="nobr">ditch-windows</span> packs your apps, Wi-Fi, fonts, theme and files on Windows, and unpacks them on Linux.</p>
+        <h1 data-t="title"><span class="nobr">Ditch Windows.</span> <span class="nobr">Keep your stuff.</span></h1>
+        <p data-t="lede">Installing Linux takes twenty minutes. Making it feel like yours takes weeks. <span class="nobr">ditch-windows</span> packs your apps, Wi-Fi, fonts, theme and files on Windows, and unpacks them on Linux.</p>
       </div>
       <img src="hero.svg" width="666" height="790" alt="A stick figure wearing a crown throws a window into a trash bin">
     </div>
     <div class="commands">
       <div class="command">
-        <span class="where">1. On Windows</span>
+        <span class="where" data-t="on-windows-1">1. On Windows</span>
         <code>irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex</code>
         <button type="button">Copy</button>
       </div>
       <div class="command">
-        <span class="where">2. On Linux</span>
+        <span class="where" data-t="on-linux-2">2. On Linux</span>
         <code>curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/install.sh | sh</code>
         <button type="button">Copy</button>
       </div>
     </div>
-    <p class="small">Just curious? <a href="#demo">Try the demo</a>, it installs nothing. Windows 10 or 11, in PowerShell; any Linux, in a terminal. You can also <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download it yourself</a>, or read the scripts first: <a href="install.ps1">Windows</a>, <a href="install.sh">Linux</a>.</p>
-    <h2 class="ask" id="inside">Open a box to see what goes in</h2>
+    <p class="small" data-t="small">Just curious? <a href="#demo">Try the demo</a>, it installs nothing. Windows 10 or 11, in PowerShell; any Linux, in a terminal. You can also <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download it yourself</a>, or read the scripts first: <a href="install.ps1">Windows</a>, <a href="install.sh">Linux</a>.</p>
+    <h2 class="ask" id="inside" data-t="open">Open a box to see what goes in</h2>
     <div class="boxes" role="tablist" aria-labelledby="inside"></div>
   </section>
 
   <section class="inside">
     <div class="slips"></div>
     <div class="stays">
-      <h3>What stays behind</h3>
-      <p>Browser passwords, licenses, drivers, settings inside your apps, and files that exist only in OneDrive. Plan for those separately.</p>
+      <h3 data-t="stays">What stays behind</h3>
+      <p data-t="stays-text">Browser passwords, licenses, drivers, settings inside your apps, and files that exist only in OneDrive. Plan for those separately.</p>
     </div>
   </section>
 
   <section class="apps">
-    <h2>Your apps, on the other side</h2>
+    <h2 data-t="apps">Your apps, on the other side</h2>
     <div class="pairs">
       <div>
-        <h3>Installed for you</h3>
-        <p>If the same app is on <a href="https://flathub.org">Flathub</a>, it is installed. For example:</p>
+        <h3 data-t="installed">Installed for you</h3>
+        <p data-t="installed-text">If the same app is on <a href="https://flathub.org">Flathub</a>, it is installed. For example:</p>
         <ul class="chips"><li>Firefox</li><li>Chrome</li><li>VLC</li><li>Spotify</li><li>Discord</li><li>Steam</li><li>VS Code</li><li>Obsidian</li><li>OBS Studio</li><li>GIMP</li><li>Blender</li><li>Signal</li></ul>
       </div>
       <div>
-        <h3>Suggested to you</h3>
-        <p>Some apps never made it to Linux. You get a checklist, with something to try instead:</p>
+        <h3 data-t="suggested">Suggested to you</h3>
+        <p data-t="suggested-text">Some apps never made it to Linux. You get a checklist, with something to try instead:</p>
         <dl class="swaps">
           <div><dt>Microsoft Office</dt><dd>LibreOffice</dd></div>
           <div><dt>Notepad++</dt><dd>Kate</dd></div>
@@ -86,55 +92,77 @@
   </section>
 
   <section class="look" id="demo">
-    <h2>See it for yourself</h2>
-    <p>This demo runs the real program on made-up files. It installs nothing, touches none of your things, and deletes itself when you quit.</p>
+    <h2 data-t="see">See it for yourself</h2>
+    <p data-t="see-text">This demo runs the real program on made-up files. It installs nothing, touches none of your things, and deletes itself when you quit.</p>
     <div class="commands">
       <div class="command">
-        <span class="where">On Windows</span>
+        <span class="where" data-t="on-windows">On Windows</span>
         <code>irm https://mithun-srinivasan.github.io/ditch-windows/demo.ps1 | iex</code>
         <button type="button">Copy</button>
       </div>
       <div class="command">
-        <span class="where">On Linux</span>
+        <span class="where" data-t="on-linux">On Linux</span>
         <code>curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/demo.sh | sh</code>
         <button type="button">Copy</button>
       </div>
     </div>
     <div class="screens">
 <!--PREVIEW-->    </div>
-    <p>Every restore starts with a preview, and nothing is written until you say yes. If a file here is different from the one in the backup, yours is kept next to it as <code>.bak</code>.</p>
+    <p data-t="preview">Every restore starts with a preview, and nothing is written until you say yes. If a file here is different from the one in the backup, yours is kept next to it as <code>.bak</code>.</p>
   </section>
 
   <section class="moving" id="moving">
-    <h2>Moving day</h2>
+    <h2 data-t="moving">Moving day</h2>
     <ol>
-      <li><h3>Choose another drive</h3><p>A USB drive, a second disk, or the cloud. A backup on C: is erased along with Windows.</p></li>
-      <li><h3>Pack and verify</h3><p>Pick a passphrase and store it away from this PC. If you lose it, nobody can open the backup, including us.</p></li>
-      <li><h3>Install Linux</h3><p>Any distribution you like. Apps need Flatpak and Wi-Fi needs NetworkManager. Most desktops have both.</p></li>
-      <li><h3>Unpack</h3><p>Choose the same location, check the preview, and confirm. Your files, Wi-Fi and wallpaper are back.</p></li>
+      <li><h3 data-t="step1">Choose another drive</h3><p data-t="step1-text">A USB drive, a second disk, or the cloud. A backup on C: is erased along with Windows.</p></li>
+      <li><h3 data-t="step2">Pack and verify</h3><p data-t="step2-text">Pick a passphrase and store it away from this PC. If you lose it, nobody can open the backup, including us.</p></li>
+      <li><h3 data-t="step3">Install Linux</h3><p data-t="step3-text">Any distribution you like. Apps need Flatpak and Wi-Fi needs NetworkManager. Most desktops have both.</p></li>
+      <li><h3 data-t="step4">Unpack</h3><p data-t="step4-text">Choose the same location, check the preview, and confirm. Your files, Wi-Fi and wallpaper are back.</p></li>
     </ol>
   </section>
 
   <section class="trust">
-    <h2>Your things, your lock</h2>
+    <h2 data-t="trust">Your things, your lock</h2>
     <dl>
-      <div><dt>Encrypted before it leaves</dt><dd>Backups are ordinary <a href="https://restic.net">restic</a> repositories. You can open them with restic alone, even if this project disappears.</dd></div>
-      <div><dt>No account, no tracking</dt><dd>It goes online to fetch restic, to install your apps, and to reach your backup if you keep it in the cloud.</dd></div>
-      <div><dt>Not ready to leave?</dt><dd>The same backup also restores a fresh Windows, so you can change your mind.</dd></div>
-      <div><dt>Free and open source</dt><dd>Written in Rust, MIT licensed. <a href="https://github.com/mithun-srinivasan/ditch-windows">Read the code</a>, report a bug, or add a box of your own.</dd></div>
+      <div><dt data-t="trust1">Encrypted before it leaves</dt><dd data-t="trust1-text">Backups are ordinary <a href="https://restic.net">restic</a> repositories. You can open them with restic alone, even if this project disappears.</dd></div>
+      <div><dt data-t="trust2">No account, no tracking</dt><dd data-t="trust2-text">It goes online to fetch restic, to install your apps, and to reach your backup if you keep it in the cloud.</dd></div>
+      <div><dt data-t="trust3">Not ready to leave?</dt><dd data-t="trust3-text">The same backup also restores a fresh Windows, so you can change your mind.</dd></div>
+      <div><dt data-t="trust5">Speaks your language</dt><dd data-t="trust5-text">The program and this page are in English, German, Spanish and French. Adding a language means translating one text file.</dd></div>
+      <div><dt data-t="trust4">Free and open source</dt><dd data-t="trust4-text">Written in Rust, MIT licensed. <a href="https://github.com/mithun-srinivasan/ditch-windows">Read the code</a>, report a bug, or add a box of your own.</dd></div>
     </dl>
   </section>
   <section class="leave">
-    <h2>Take out the trash.</h2>
-    <p>Your files are ready to move whenever you are.</p>
-    <p class="go"><a class="button" href="#top">Get ditch-windows</a> <a href="https://github.com/mithun-srinivasan/ditch-windows">See the code on GitHub</a></p>
+    <h2 data-t="leave">Take out the trash.</h2>
+    <p data-t="leave-text">Your files are ready to move whenever you are.</p>
+    <p class="go"><a class="button" href="#top" data-t="get">Get ditch-windows</a> <a href="https://github.com/mithun-srinivasan/ditch-windows" data-t="code">See the code on GitHub</a></p>
   </section>
 </main>
 
-<footer>
-  <p>ditch-windows is free software under the MIT license. It is not affiliated with Microsoft, the Rust Project or the Rust Foundation.</p>
-  <p><a href="https://github.com/mithun-srinivasan/ditch-windows#readme">Guide</a> <a href="https://github.com/mithun-srinivasan/ditch-windows/releases">Releases</a> <a href="https://github.com/mithun-srinivasan/ditch-windows/issues">Report a problem</a></p>
+<footer id="about">
+  <div class="maker">
+    <p class="by" data-t="by">Made by Mithun Srinivasan, a computer science student from Chennai.</p>
+    <ul>
+      <li><a href="https://mithunsrinivasan.is-a.dev/" data-t="portfolio">Portfolio</a></li>
+      <li><a href="https://github.com/mithun-srinivasan">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/mithun-srinivasan-msec/">LinkedIn</a></li>
+      <li><a href="https://x.com/simply_mithun">X</a></li>
+      <li><a rel="me" href="https://mastodon.social/@mithunsrinivasan">Mastodon</a></li>
+      <li><a href="https://dev.to/its_mithunsrinivasan">DEV</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2 data-t="project">The project</h2>
+    <ul>
+      <li><a href="https://github.com/mithun-srinivasan/ditch-windows" data-t="source">Source code</a></li>
+      <li><a href="https://github.com/mithun-srinivasan/ditch-windows/blob/main/docs/USER_GUIDE.md" data-t="guide">User guide</a></li>
+      <li><a href="https://github.com/mithun-srinivasan/ditch-windows/releases" data-t="releases">Releases</a></li>
+      <li><a href="https://github.com/mithun-srinivasan/ditch-windows/issues" data-t="report">Report a problem</a></li>
+      <li><a href="https://github.com/mithun-srinivasan/ditch-windows/blob/main/CONTRIBUTING.md" data-t="contribute">Contribute</a></li>
+    </ul>
+  </div>
+  <p class="legal" data-t="legal">ditch-windows is free software under the MIT license. It is not affiliated with Microsoft, the Rust Project or the Rust Foundation.</p>
 </footer>
+<script src="lang.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

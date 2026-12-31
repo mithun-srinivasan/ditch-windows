@@ -20,8 +20,17 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
+/* A pill on a dark rail. Firefox only knows colors and widths. */
+::-webkit-scrollbar { width: 14px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--purple); }
+::-webkit-scrollbar-thumb { background: var(--yellow); border: 4px solid var(--purple); border-radius: 7px; min-height: 3rem; }
+::-webkit-scrollbar-thumb:hover { background: #fff; }
+::-webkit-scrollbar-thumb:active { background: var(--rust); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--yellow) var(--purple); }
+}
 ::selection { background: var(--rust); color: #fff; }
-html { scrollbar-color: var(--purple) var(--yellow); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { background: #fff; color: var(--purple); font: 1.125rem/1.55 Atkinson, system-ui, sans-serif; }
 h1, h2, .which { font-family: Anybody, Impact, sans-serif; text-wrap: balance; }
 h1 { font-weight: 850; font-stretch: 105%; font-size: clamp(2.5rem, 6vw, 5.25rem); line-height: .98; letter-spacing: -.03em; }
@@ -39,7 +48,9 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 .bar a { text-decoration: none; }
 .bar a:hover { text-decoration: underline; }
 .name { font-weight: 750; display: flex; align-items: center; gap: .7rem; }
-.bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.bar select { font: inherit; font-weight: 700; color: #fff; background: var(--purple); border: 0; border-radius: 6px; padding: .35rem .6rem; cursor: pointer; }
+.bar select:hover { background: var(--rust); }
+.bar nav { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 
 section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 
@@ -137,8 +148,13 @@ dd a:hover { color: var(--rust); }
 .button { background: var(--purple); color: #fff; font-weight: 700; text-decoration: none; padding: .9rem 1.5rem; border-radius: 6px; transition: background .2s cubic-bezier(.2, .8, .3, 1); }
 .button:hover { background: var(--rust); }
 
-footer { --focus: var(--yellow); background: var(--navy); color: #fff; padding: 2rem var(--gutter); display: flex; flex-wrap: wrap; gap: .75rem 3rem; justify-content: space-between; font-size: 1rem; }
-footer a { margin-right: 1.25rem; }
+footer { --focus: var(--yellow); background: var(--navy); color: #fff; padding: clamp(2.5rem, 5vw, 4rem) var(--gutter) 2rem; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); }
+footer .by, footer h2 { font: 700 1.25rem/1.4 Atkinson, system-ui, sans-serif; letter-spacing: 0; }
+footer .by { max-width: 26ch; }
+footer ul { list-style: none; padding: 0; margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+footer li a { display: inline-block; padding: .3rem 0; }
+footer a:hover { color: var(--yellow); }
+.legal { grid-column: 1 / -1; border-top: 1px solid rgb(255 255 255 / .25); padding-top: 1.25rem; font-size: 1rem; }
 
 /* Tablets */
 @media (max-width: 60rem) {
@@ -153,6 +169,7 @@ footer a { margin-right: 1.25rem; }
 }
 /* Phones */
 @media (max-width: 40rem) {
+  footer { grid-template-columns: 1fr; }
   .command { flex-direction: column; }
   .where { width: auto; padding-bottom: 0; }
   .command code { font-size: .95rem; }

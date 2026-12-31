@@ -58,6 +58,7 @@ Some tests download things or install software. They only run when `CI` is set, 
 | what is stored in a backup | `docs/BACKUP_FORMAT.md` |
 | what is saved or restored | tables in `README.md` and `docs/USER_GUIDE.md`, boxes in `site/site.js` |
 | a text in the interface | every file in `src/lang/`. A test lists what is missing |
+| a text on the website | `site/lang.js`, under the same `data-t` key |
 | a function in `platform.rs` | the same one in `platform_linux.rs` |
 | a larger decision | `docs/DESIGN_DECISIONS.md` |
 
