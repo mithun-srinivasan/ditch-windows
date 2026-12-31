@@ -243,6 +243,72 @@ fn snapshot_for_website() {
     std::fs::write(path, to_html(&render(&h.app, 82, 23))).unwrap();
 }
 
+/// Every kind of colored text, for checking how it looks.
+fn gallery() -> Vec<Buffer> {
+    let draw = |app: &App| render(app, 90, 24);
+    let mut h = app();
+    let mut out = vec![draw(&h.app)];
+    h.app.screen = Screen::Settings;
+    out.push(draw(&h.app));
+
+    h.app.screen = Screen::Passphrase {
+        first: None,
+        new: true,
+    };
+    h.app.input = "secret".into();
+    h.app.error = Some("The two passphrases are different.".into());
+    out.push(draw(&h.app));
+
+    let steps = vec![
+        ("theme".into(), Some(State::Done)),
+        ("wifi".into(), Some(State::Failed)),
+        ("fonts".into(), Some(State::Warning)),
+        ("default-apps".into(), Some(State::Skipped)),
+        ("files".into(), None),
+        ("winget".into(), None),
+    ];
+    h.app.screen = Screen::Busy;
+    h.app.work.title = "Backing up".into();
+    h.app.work.current = Some("files".into());
+    h.app.work.log = ["Saving Documents, Desktop, Pictures".to_string()].into();
+    h.app.work.steps = steps.clone();
+    // Around half, the edge of the bar runs through its label.
+    for fraction in [0.05, 0.5, 1.0] {
+        h.app.work.progress = Some(Progress {
+            fraction,
+            files: 642,
+            bytes: 3_300_000_000,
+        });
+        out.push(draw(&h.app));
+    }
+    h.app.popup = Some(Popup::Ask {
+        path: PathBuf::from("C:/Users/me/Documents/report.docx"),
+        reply: mpsc::channel().0,
+    });
+    out.push(draw(&h.app));
+
+    h.app.popup = None;
+    h.app.screen = Screen::Report;
+    for (title, good) in [("Backed up", true), ("Finished with problems", false)] {
+        h.app.report = Report {
+            title: title.into(),
+            good,
+            lines: steps
+                .iter()
+                .map(|(name, state)| (*state, name.clone(), "details".into()))
+                .collect(),
+            hint: "Press enter to go back.".into(),
+        };
+        out.push(draw(&h.app));
+    }
+
+    let mut h = previewed();
+    out.push(draw(&h.app));
+    press(&mut h.app, KeyCode::Enter);
+    out.push(draw(&h.app));
+    out
+}
+
 #[test]
 fn text_is_readable_on_its_background() {
     fn luminance(c: Color) -> f64 {
@@ -259,11 +325,14 @@ fn text_is_readable_on_its_background() {
         };
         0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
     }
-    for screen in [render(&app().app, 90, 28), render(&previewed().app, 90, 28)] {
+    for screen in gallery() {
         for cell in screen.content() {
             let (a, b) = (luminance(cell.fg), luminance(cell.bg));
             let contrast = (a.max(b) + 0.05) / (a.min(b) + 0.05);
-            assert!(contrast >= 4.5, "{cell:?} has contrast {contrast:.1}");
+            // The usual minimums: 3 for lines, 4.5 for text.
+            let line = "╭╮╰╯│─".contains(cell.symbol());
+            let least = if line { 3.0 } else { 4.5 };
+            assert!(contrast >= least, "{cell:?} has contrast {contrast:.1}");
         }
     }
 }
