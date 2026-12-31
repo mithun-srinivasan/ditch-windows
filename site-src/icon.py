@@ -11,48 +11,109 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from pathlib import Path
 
-C = sys.argv[1]
-D = tempfile.mkdtemp().replace("\\", "/")
-s = open("site/icon.svg", encoding="utf-8").read()
+SIZES = [16, 20, 24, 32, 48, 64, 256]
 
 
-def shot(n):
-    """The logo in n by n pixels, as rows of RGBA bytes."""
-    h=f'{D}/i{n}.html';open(h,'w',encoding='utf-8').write('<style>*{margin:0}svg{display:block}</style>'+s.replace('<svg',f'<svg width="{n}" height="{n}"',1))
-    subprocess.run([C,'--headless=new','--disable-gpu','--hide-scrollbars','--default-background-color=00000000',f'--user-data-dir={D}/prof','--window-size=600,600',f'--screenshot={D}/i{n}.png','file:///'+h],capture_output=True,timeout=30)
-    d=open(f'{D}/i{n}.png','rb').read();w,ht,bd,ct=struct.unpack('>IIBB',d[16:26]);assert bd==8 and ct==6,(bd,ct)
-    p=8;z=b''
-    while p<len(d):
-        l,=struct.unpack('>I',d[p:p+4]);
-        if d[p+4:p+8]==b'IDAT':z+=d[p+8:p+8+l]
-        p+=12+l
-    r=zlib.decompress(z);st=w*4;prev=bytearray(st);rows=[]
-    for y in range(n):
-        f=r[y*(st+1)];b=bytearray(r[y*(st+1)+1:(y+1)*(st+1)])
-        for i in range(st):
-            a=b[i-4] if i>3 else 0;u=prev[i];c=prev[i-4] if i>3 else 0
-            if f==1:b[i]=(b[i]+a)&255
-            elif f==2:b[i]=(b[i]+u)&255
-            elif f==3:b[i]=(b[i]+(a+u)//2)&255
-            elif f==4:
-                q=a+u-c;pa,pb,pc=abs(q-a),abs(q-u),abs(q-c);b[i]=(b[i]+(a if pa<=pb and pa<=pc else u if pb<=pc else c))&255
-        prev=b;rows.append(bytes(b[:n*4]))
+def screenshot(chrome, svg, size, folder):
+    """Lets Chrome draw the logo, and returns the PNG file."""
+    page, picture = folder / f"{size}.html", folder / f"{size}.png"
+    sized = svg.replace("<svg", f'<svg width="{size}" height="{size}"', 1)
+    page.write_text(f"<style>*{{margin:0}}svg{{display:block}}</style>{sized}", "utf-8")
+    options = [
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--default-background-color=00000000",
+        f"--user-data-dir={folder / 'profile'}",
+        "--window-size=600,600",
+        f"--screenshot={picture}",
+    ]
+    subprocess.run([chrome, *options, page.as_uri()], capture_output=True, timeout=30)
+    return picture.read_bytes()
+
+
+def paeth(left, above, corner):
+    """The guess that PNG's fifth filter makes: the closest of three neighbors."""
+    guess = left + above - corner
+    return min((left, above, corner), key=lambda value: abs(guess - value))
+
+
+def pixels(png, size):
+    """Unpacks a PNG file into rows of RGBA bytes, cut to size by size pixels."""
+    width, _, depth, kind = struct.unpack(">IIBB", png[16:26])
+    assert (depth, kind) == (8, 6), "expected 8 bits each of red, green, blue, alpha"
+
+    # The picture is spread over the IDAT parts of the file.
+    packed, position = b"", 8
+    while position < len(png):
+        (length,) = struct.unpack(">I", png[position : position + 4])
+        if png[position + 4 : position + 8] == b"IDAT":
+            packed += png[position + 8 : position + 8 + length]
+        position += 12 + length
+    data = zlib.decompress(packed)
+
+    # Each row starts with a filter: what was subtracted from every byte.
+    stride = width * 4
+    above, rows = bytearray(stride), []
+    for y in range(size):
+        start = y * (stride + 1)
+        kind, row = data[start], bytearray(data[start + 1 : start + 1 + stride])
+        for i in range(stride):
+            left = row[i - 4] if i > 3 else 0
+            corner = above[i - 4] if i > 3 else 0
+            guess = [0, left, above[i], (left + above[i]) // 2, paeth(left, above[i], corner)]
+            row[i] = (row[i] + guess[kind]) & 255
+        above = row
+        rows.append(bytes(row[: size * 4]))
     return rows
 
-def png(rows,n):
+
+def as_png(rows, size):
     """Packs rows into a PNG file."""
-    ch=lambda t,x:struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x))
-    return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',n,n,8,6,0,0,0))+ch(b'IDAT',zlib.compress(b''.join(b'\0'+r for r in rows),9))+ch(b'IEND',b'')
 
-def bmp(rows,n):
-    """Packs rows into the bitmap format that is used inside .ico files."""
-    px=b''.join(bytes(v for i in range(0,n*4,4) for v in(r[i+2],r[i+1],r[i],r[i+3])) for r in reversed(rows))
-    return struct.pack('<IiiHHIIiiII',40,n,n*2,1,32,0,len(px),0,0,0,0)+px+bytes(((n+31)//32*4)*n)
+    def part(name, data):
+        check = zlib.crc32(name + data)
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", check)
 
-# Put all sizes into one file.
-Z=[16,20,24,32,48,64,256];I=[]
-for n in Z: r=shot(n);I.append(png(r,n) if n==256 else bmp(r,n))
-o=struct.pack('<HHH',0,1,len(Z));off=6+16*len(Z)
-for n,b in zip(Z,I): o+=struct.pack('<BBBBHHII',n%256,n%256,0,0,1,32,len(b),off);off+=len(b)
-open('assets/icon.ico','wb').write(o+b''.join(I));print(len(o)+sum(map(len,I)))
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    data = zlib.compress(b"".join(b"\0" + row for row in rows), 9)
+    signature = b"\x89PNG\r\n\x1a\n"
+    return signature + part(b"IHDR", header) + part(b"IDAT", data) + part(b"IEND", b"")
+
+
+def as_bitmap(rows, size):
+    """Packs rows into a bitmap: upside down, and blue before red."""
+    data = bytearray()
+    for row in reversed(rows):
+        for i in range(0, size * 4, 4):
+            red, green, blue, alpha = row[i : i + 4]
+            data += bytes((blue, green, red, alpha))
+    # The height counts double, because an old-style mask follows the picture.
+    header = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, len(data), 0, 0, 0, 0)
+    mask = bytes((size + 31) // 32 * 4 * size)
+    return header + bytes(data) + mask
+
+
+def main():
+    """Draws every size and puts them into one file."""
+    svg = Path("site/icon.svg").read_text("utf-8")
+    pictures = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        for size in SIZES:
+            rows = pixels(screenshot(sys.argv[1], svg, size, Path(folder)), size)
+            pictures.append(as_png(rows, size) if size == 256 else as_bitmap(rows, size))
+
+    # A list of contents comes first: the size of each picture and where it is.
+    contents = struct.pack("<HHH", 0, 1, len(SIZES))
+    offset = len(contents) + 16 * len(SIZES)
+    for size, picture in zip(SIZES, pictures):
+        # A size of 256 is written as 0.
+        side = size % 256
+        contents += struct.pack("<BBBBHHII", side, side, 0, 0, 1, 32, len(picture), offset)
+        offset += len(picture)
+    Path("assets/icon.ico").write_bytes(contents + b"".join(pictures))
+
+
+main()

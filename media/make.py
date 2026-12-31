@@ -6,58 +6,150 @@ preview.html is the `website-preview` artifact of a CI run. It holds the real
 screens of the program, so posters never show something that does not exist.
 """
 
-import re,subprocess,sys,os
+import re
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-PREVIEW,C=sys.argv[1:3]
-R=Path(__file__).resolve().parent.parent.as_posix();D=tempfile.mkdtemp()
-prev=open(PREVIEW,encoding='utf-8').read();P=re.findall(r'(?s)<pre[^>]*>(.*?)</pre>',prev);assert len(P)==2
-logo=open(R+'/site/logo.svg',encoding='utf-8').read()
-CSS=f'''@font-face{{font-family:Anybody;src:url(file:///{R}/site/fonts/anybody.woff2);font-weight:100 900;font-stretch:50% 150%}}
-@font-face{{font-family:Atkinson;src:url(file:///{R}/site/fonts/atkinson.woff2);font-weight:200 800}}
-@font-face{{font-family:Mono;src:url(file:///{R}/site/fonts/atkinson-mono.woff2);font-weight:200 800}}
-*{{margin:0;box-sizing:border-box}}body{{background:#ffc832;color:#2e2459;font-family:Atkinson;position:relative;overflow:hidden}}
-h1{{font:850 1em/.96 Anybody;font-stretch:105%;letter-spacing:-.03em;position:absolute;white-space:nowrap}}
-p{{position:absolute;font-weight:500;line-height:1.35}}
-.fig{{position:absolute}}.fig svg{{display:block;height:100%}}
-.win{{position:absolute;background:#2e2459;color:#fff;border-radius:14px;overflow:hidden;border:4px solid #2e2459}}
-pre{{font-family:Consolas,monospace;line-height:1.32;margin:0}}pre span{{padding-block:.2em}}
-.foot{{position:absolute;left:0;right:0;bottom:0;background:#2e2459;color:#fff;display:flex;align-items:center;justify-content:space-between}}
-.foot b{{color:#ffc832}}.foot code{{font-family:Mono}}'''
-def shot(name,w,h,body,scale=1):
-    """Renders some HTML to media/NAME.png."""
-    f=f'{D}/{name}.html';open(f,'w',encoding='utf-8').write(f'<!doctype html><meta charset=utf-8><style>{CSS}body{{width:{w}px;height:{h}px}}</style>{body}')
-    subprocess.run([C,'--headless=new','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files',f'--user-data-dir={D}/prof',f'--force-device-scale-factor={scale}','--virtual-time-budget=3000',f'--window-size={w},{h}',f'--screenshot={R}/media/{name}.png','file:///'+f],capture_output=True,timeout=40)
+ROOT = Path(__file__).resolve().parent.parent
+FONTS = (ROOT / "site/fonts").as_uri()
+LOGO = (ROOT / "site/logo.svg").read_text("utf-8")
 
-# A terminal window with one of the screens.
-def win(l,t,fs,pre): return f'<div class=win style="left:{l:.0f}px;top:{t}px"><pre style="font-size:{fs}px">{pre}</pre></div>'
-W=lambda fs:82*fs*.5498+8
-T='Pack your apps, Wi-Fi, fonts, theme and files on Windows. Unpack them on Linux.'
-U='mithun-srinivasan.github.io/ditch-windows'
-bar=lambda w,h,fs:f'<div class=foot style="height:{h}px;padding:0 {round((w-W(21))/2) if w<1200 else 64}px;font-size:{fs}px;font-weight:750"><span>{U}</span><b>Free. Open source.</b></div>'
-fs=21;x=(1080-W(fs))/2
+HEADLINE = "Ditch Windows.<br>Keep your stuff."
+PITCH = "Pack your apps, Wi-Fi, fonts, theme and files on Windows. Unpack them on Linux."
+NEWS = "Version 1.0 is out now."
+ADDRESS = "mithun-srinivasan.github.io/ditch-windows"
 
-# Instagram and LinkedIn
-shot('poster-portrait',1080,1350,f'''<h1 style="left:{x-4:.0f}px;top:54px;font-size:102px">Ditch Windows.<br>Keep your stuff.</h1>
-<p style="left:{x:.0f}px;top:312px;font-size:38px;width:440px">{T}</p>
-<p style="left:{x:.0f}px;top:592px;font-size:30px;width:440px;font-weight:750">Version 1.0 is out now.</p>
-<div class=fig style="height:490px;right:{x+8:.0f}px;top:266px">{logo}</div>{win(x,752,fs,P[1])}{bar(1080,96,28)}''')
+# Everything is placed by hand, because each poster has a fixed size.
+STYLE = f"""
+@font-face {{ font-family: Anybody; src: url({FONTS}/anybody.woff2); font-weight: 100 900; font-stretch: 50% 150%; }}
+@font-face {{ font-family: Atkinson; src: url({FONTS}/atkinson.woff2); font-weight: 200 800; }}
+* {{ margin: 0; box-sizing: border-box; }}
+body {{ background: #ffc832; color: #2e2459; font-family: Atkinson; position: relative; overflow: hidden; }}
+h1 {{ font: 850 1em/.96 Anybody; font-stretch: 105%; letter-spacing: -.03em; position: absolute; white-space: nowrap; }}
+p {{ position: absolute; font-weight: 500; line-height: 1.35; }}
+.logo {{ position: absolute; }}
+.logo svg {{ display: block; height: 100%; }}
+.terminal {{ position: absolute; background: #2e2459; color: #fff; border-radius: 14px; overflow: hidden; border: 4px solid #2e2459; }}
+pre {{ font-family: Consolas, monospace; line-height: 1.32; margin: 0; }}
+pre span {{ padding-block: .2em; }}
+.bar {{ position: absolute; left: 0; right: 0; bottom: 0; background: #2e2459; color: #fff; display: flex; align-items: center; justify-content: space-between; font-weight: 750; }}
+.bar b {{ color: #ffc832; }}
+"""
 
-# X, Reddit and link previews
-shot('poster-landscape',1600,900,f'''<h1 style="left:60px;top:58px;font-size:112px">Ditch Windows.<br>Keep your stuff.</h1>
-<p style="left:64px;top:316px;font-size:36px;width:520px">{T}</p>
-<p style="left:64px;top:600px;font-size:30px;width:520px;font-weight:750">Version 1.0 is out now.</p>
-<div class=fig style="height:375px;left:1166px;top:20px">{logo}</div>{win(1600-64-W(19.5),392,19.5,P[1])}{bar(1600,92,30)}''')
 
-# Stories
-shot('poster-story',1080,1920,f'''<h1 style="left:{x-4:.0f}px;top:236px;font-size:102px">Ditch Windows.<br>Keep your stuff.</h1>
-<p style="left:{x:.0f}px;top:520px;font-size:40px;width:420px">{T}</p>
-<p style="left:{x:.0f}px;top:860px;font-size:32px;width:430px;font-weight:750">Version 1.0 is out now.</p>
-<div class=fig style="height:560px;right:{x-6:.0f}px;top:462px">{logo}</div>{win(x,1018,fs,P[1])}
-<p style="left:0;top:1706px;font-size:40px;font-weight:750;width:1080px;text-align:center">{U}</p>''')
+def terminal_width(font_size):
+    """How wide a terminal gets: 82 characters and the border."""
+    return 82 * font_size * 0.5498 + 8
 
-# The screens on their own, at twice the size
-w=round(W(20));h=round(23*20*1.32+8+16)
-for n,p in(('tui-home',P[0]),('tui-restore',P[1])):
-    shot(n,w,h,f'<style>body{{background:#2e2459!important}}</style><div class=win style="left:0;top:0;border-radius:0">'+f'<pre style="font-size:20px">{p}</pre></div>',2)
+
+def headline(left, top, size):
+    """The two big lines."""
+    return f'<h1 style="left:{left:.0f}px;top:{top}px;font-size:{size}px">{HEADLINE}</h1>'
+
+
+def text(words, left, top, size, width, more=""):
+    """A paragraph. `more` is extra CSS."""
+    place = f"left:{left:.0f}px;top:{top}px;font-size:{size}px;width:{width}px;{more}"
+    return f'<p style="{place}">{words}</p>'
+
+
+def logo(height, top, side):
+    """The logo. `side` says where it is, such as `right:20px`."""
+    return f'<div class="logo" style="height:{height}px;top:{top}px;{side}">{LOGO}</div>'
+
+
+def terminal(screen, left, top, font_size):
+    """A window with one of the screens."""
+    return (
+        f'<div class="terminal" style="left:{left:.0f}px;top:{top}px">'
+        f'<pre style="font-size:{font_size}px">{screen}</pre></div>'
+    )
+
+
+def bar(height, font_size, margin):
+    """The address, along the bottom."""
+    return (
+        f'<div class="bar" style="height:{height}px;padding:0 {margin}px;font-size:{font_size}px">'
+        f"<span>{ADDRESS}</span><b>Free. Open source.</b></div>"
+    )
+
+
+def render(name, width, height, body, scale=1):
+    """Lets Chrome turn some HTML into media/NAME.png."""
+    size = f"body {{ width: {width}px; height: {height}px; }}"
+    html = f"<!doctype html><meta charset=utf-8><style>{STYLE}{size}</style>{body}"
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        page = Path(folder) / "page.html"
+        page.write_text(html, "utf-8")
+        options = [
+            "--headless=new",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            "--allow-file-access-from-files",
+            f"--user-data-dir={folder}/profile",
+            f"--force-device-scale-factor={scale}",
+            "--virtual-time-budget=3000",
+            f"--window-size={width},{height}",
+            f"--screenshot={ROOT / 'media' / name}.png",
+        ]
+        subprocess.run([sys.argv[2], *options, page.as_uri()], capture_output=True, timeout=40)
+
+
+def main():
+    """Draws all five pictures."""
+    preview = Path(sys.argv[1]).read_text("utf-8")
+    home, restore = re.findall(r"(?s)<pre[^>]*>(.*?)</pre>", preview)
+
+    # The terminal decides the margin of the tall posters.
+    margin = (1080 - terminal_width(21)) / 2
+    bold = "font-weight:750"
+
+    # Instagram and LinkedIn
+    render(
+        "poster-portrait",
+        1080,
+        1350,
+        headline(margin - 4, 54, 102)
+        + text(PITCH, margin, 312, 38, 440)
+        + text(NEWS, margin, 592, 30, 440, bold)
+        + logo(490, 266, f"right:{margin + 8:.0f}px")
+        + terminal(restore, margin, 752, 21)
+        + bar(96, 28, round(margin)),
+    )
+
+    # X, Reddit and link previews
+    render(
+        "poster-landscape",
+        1600,
+        900,
+        headline(60, 58, 112)
+        + text(PITCH, 64, 316, 36, 520)
+        + text(NEWS, 64, 600, 30, 520, bold)
+        + logo(375, 20, "left:1166px")
+        + terminal(restore, 1600 - 64 - terminal_width(19.5), 392, 19.5)
+        + bar(92, 30, 64),
+    )
+
+    # Stories
+    render(
+        "poster-story",
+        1080,
+        1920,
+        headline(margin - 4, 236, 102)
+        + text(PITCH, margin, 520, 40, 420)
+        + text(NEWS, margin, 860, 32, 430, bold)
+        + logo(560, 462, f"right:{margin - 6:.0f}px")
+        + terminal(restore, margin, 1018, 21)
+        + text(ADDRESS, 0, 1706, 40, 1080, bold + ";text-align:center"),
+    )
+
+    # The screens on their own, at twice the size
+    width, height = round(terminal_width(20)), round(23 * 20 * 1.32 + 24)
+    plain = "<style>body { background: #2e2459; } .terminal { border-radius: 0; }</style>"
+    for name, screen in (("tui-home", home), ("tui-restore", restore)):
+        render(name, width, height, plain + terminal(screen, 0, 0, 20), scale=2)
+
+
+main()
