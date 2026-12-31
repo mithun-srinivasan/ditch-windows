@@ -242,11 +242,22 @@ fn failures_are_shown() {
 #[ignore = "generates website assets"]
 fn snapshot_for_website() {
     let path = std::env::var("DITCH_SNAPSHOT").expect("DITCH_SNAPSHOT");
+    let time = "2026-12-30T18:15:00Z".parse::<chrono::DateTime<chrono::Utc>>();
     let mut h = previewed();
     h.app.demo = false;
     h.app.unlocked = true;
     h.app.config.repo_url = "/run/media/me/USB/ditch-windows-repo".into();
-    std::fs::write(path, to_html(&render(&h.app, 82, 23))).unwrap();
+    let restore = to_html(&render(&h.app, 82, 23));
+    h.app.go(Screen::Home);
+    h.app.cursor = 1;
+    h.app.backups[0].time = time.unwrap().with_timezone(&Local);
+    let home = to_html(&render(&h.app, 82, 23));
+    let screen = |label: &str, html: &str| {
+        format!("<pre class=\"screen\" tabindex=\"0\" aria-label=\"{label}\">{html}</pre>\n")
+    };
+    let html = screen("The main menu of ditch-windows", &home)
+        + &screen("The restore preview in ditch-windows", &restore);
+    std::fs::write(path, html).unwrap();
 }
 
 /// Every kind of colored text, for checking how it looks.

@@ -220,3 +220,71 @@ fn a_real_desktop_accepts_the_restore() {
         .unwrap();
     assert!(status.success(), "see the output of the script above");
 }
+
+/// The demo that people start from the website.
+#[test]
+fn the_demo_command_works_and_cleans_up() {
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let out = Command::new("sh")
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/site/demo.sh"))
+        .env("TMPDIR", dir.path())
+        .env_remove("DITCH_RESTIC_BINARY")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{text}\n{errors}");
+    assert!(text.contains("Restore finished"), "{text}\n{errors}");
+    let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+    assert!(left.is_empty(), "left behind: {left:?}");
+}
+
+/// Builds the packages for Debian and Arch and installs them on clean systems.
+#[test]
+fn packages_can_be_installed() {
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let status = Command::new("python3")
+        .arg(format!("{root}/packaging/deb.py"))
+        .arg(env!("CARGO_BIN_EXE_ditch-windows"))
+        .args([env!("CARGO_PKG_VERSION"), "amd64"])
+        .arg(dir.path())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let in_container = |image: &str, folder: &str, script: &str| {
+        let out = Command::new("docker")
+            .args(["run", "--rm", "-v", &format!("{folder}:/pkg:ro"), image])
+            .args(["bash", "-ec", script])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let errors = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert!(out.status.success(), "{image}: {text}\n{errors}");
+        assert!(text.contains("ditch-windows "), "{image}: {text}");
+    };
+    // The test build is linked to the C library of the machine that made it,
+    // so it only starts on the same Ubuntu. Releases are linked statically.
+    let release = fs::read_to_string("/etc/os-release").unwrap();
+    let version = release
+        .lines()
+        .find_map(|l| l.strip_prefix("VERSION_ID="))
+        .unwrap()
+        .trim_matches('"');
+    in_container(
+        &format!("ubuntu:{version}"),
+        &dir.path().to_string_lossy(),
+        "apt-get update -qq; apt-get install -y -qq --no-install-recommends /pkg/*.deb >/dev/null; ditch-windows --version; test -f /usr/share/applications/ditch-windows.desktop",
+    );
+    in_container(
+        "archlinux:base-devel",
+        &format!("{root}/packaging/arch"),
+        "useradd -m u; cp /pkg/PKGBUILD /home/u; chown -R u /home/u; pacman -Sy --noconfirm --needed curl bzip2 >/dev/null; cd /home/u; su u -c 'makepkg --noconfirm' >/dev/null; pacman -U --noconfirm ./*.pkg.tar.* >/dev/null; ditch-windows --version",
+    );
+}

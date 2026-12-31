@@ -24,6 +24,7 @@
   <a class="name" href="./"><img src="logo-tile.svg" width="64" height="64" alt="">ditch-windows</a>
   <nav aria-label="Main">
     <a href="#inside">What it packs</a>
+    <a href="#demo">Try the demo</a>
     <a href="#moving">How to move</a>
     <a href="https://github.com/mithun-srinivasan/ditch-windows">GitHub</a>
   </nav>
@@ -50,7 +51,7 @@
         <button type="button">Copy</button>
       </div>
     </div>
-    <p class="small">Windows 10 or 11, in PowerShell; any Linux, in a terminal. You can also <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download it yourself</a>, or read the scripts first: <a href="install.ps1">Windows</a>, <a href="install.sh">Linux</a>.</p>
+    <p class="small">Just curious? <a href="#demo">Try the demo</a>, it installs nothing. Windows 10 or 11, in PowerShell; any Linux, in a terminal. You can also <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download it yourself</a>, or read the scripts first: <a href="install.ps1">Windows</a>, <a href="install.sh">Linux</a>.</p>
     <h2 class="ask" id="inside">Open a box to see what goes in</h2>
     <div class="boxes" role="tablist" aria-labelledby="inside"></div>
   </section>
@@ -84,17 +85,24 @@
     </div>
   </section>
 
-  <section class="look">
-    <div>
-      <h2>Look before you unpack</h2>
-      <p>Every restore starts with a preview of what would change on this PC. Nothing is written until you say yes.</p>
-      <p>If a file here is different from the one in the backup, yours is kept next to it as <code>.bak</code>. Identical files are left alone.</p>
-      <p>To try it with made-up files first, run <code>ditch-windows demo -i</code>.</p>
+  <section class="look" id="demo">
+    <h2>See it for yourself</h2>
+    <p>This demo runs the real program on made-up files. It installs nothing, touches none of your things, and deletes itself when you quit.</p>
+    <div class="commands">
+      <div class="command">
+        <span class="where">On Windows</span>
+        <code>irm https://mithun-srinivasan.github.io/ditch-windows/demo.ps1 | iex</code>
+        <button type="button">Copy</button>
+      </div>
+      <div class="command">
+        <span class="where">On Linux</span>
+        <code>curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/demo.sh | sh</code>
+        <button type="button">Copy</button>
+      </div>
     </div>
-    <figure>
-      <pre class="screen" tabindex="0" aria-label="The restore preview in ditch-windows"><!--PREVIEW--></pre>
-      <figcaption>The restore preview, with sample data</figcaption>
-    </figure>
+    <div class="screens">
+<!--PREVIEW-->    </div>
+    <p>Every restore starts with a preview, and nothing is written until you say yes. If a file here is different from the one in the backup, yours is kept next to it as <code>.bak</code>.</p>
   </section>
 
   <section class="moving" id="moving">

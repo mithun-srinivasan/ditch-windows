@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ditch-windows
+Comment=Bring your things over from Windows
+Comment[de]=Hol deine Sachen von Windows herüber
+Comment[es]=Trae tus cosas desde Windows
+Comment[fr]=Récupérez vos affaires de Windows
+Exec=ditch-windows
+Icon=ditch-windows
+Terminal=true
+Categories=Utility;
+Keywords=windows;migration;backup;restore;

@@ -97,15 +97,14 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .swaps dt { font-size: inherit; font-weight: 400; }
 .swaps dd { font-weight: 750; }
 
-.look { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
-.look p { margin-top: 1rem; }
-.look code { font-size: .95em; font-weight: 600; white-space: nowrap; }
+.look p { margin-top: 1rem; max-width: 65ch; }
+.look .commands { margin-top: 1.5rem; }
+.screens { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1.75rem; }
+.look p code { font-size: .95em; font-weight: 600; white-space: nowrap; }
 h1 .nobr { display: inline-block; }
 .nobr { white-space: nowrap; }
-.screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.6rem, 1.16vw, .93rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
+.screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.55rem, .985vw, .81rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
 .screen span { padding-block: .25em; }
-figure { min-width: 0; }
-figcaption { margin-top: .6rem; font-size: 1rem; }
 
 .moving { --focus: #fff; background: var(--rust); color: #fff; }
 .moving ol { list-style: none; counter-reset: step; padding: 0; margin-top: 2.25rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem clamp(1.25rem, 3vw, 2.5rem); }
@@ -123,7 +122,7 @@ footer { --focus: var(--yellow); background: var(--navy); color: #fff; padding: 
 footer a { margin-right: 1.25rem; }
 
 @media (max-width: 60rem) {
-  .intro, .look { grid-template-columns: minmax(0, 1fr); }
+  .intro, .screens { grid-template-columns: minmax(0, 1fr); }
   .intro { gap: 0; }
   .intro img { height: 15rem; margin: 0 auto; }
   .screen { font-size: clamp(.55rem, 1.75vw, .95rem); }
