@@ -13,17 +13,31 @@ use crate::paths;
 use crate::storage;
 use crate::util::{count, human_bytes, truncate};
 
-const KRAFT: Color = Color::Rgb(222, 170, 104);
-const TAPE: Color = Color::Rgb(92, 158, 255);
-const GOOD: Color = Color::Rgb(116, 199, 132);
-const WARN: Color = Color::Rgb(240, 196, 90);
-const BAD: Color = Color::Rgb(240, 112, 104);
-const QUIET: Color = Color::Rgb(150, 150, 160);
+// From rust-lang.org.
+const YELLOW: Color = Color::Rgb(255, 200, 50);
+pub(super) const PURPLE: Color = Color::Rgb(46, 36, 89);
+// From rustfoundation.org.
+const RUST: Color = Color::Rgb(211, 69, 22);
+const NAVY: Color = Color::Rgb(30, 38, 80);
+const SKY: Color = Color::Rgb(149, 189, 220);
+// Rust's green and orange, lightened until they are readable on purple.
+const GOOD: Color = Color::Rgb(111, 211, 191);
+const BAD: Color = Color::Rgb(255, 154, 117);
+const WARN: Color = YELLOW;
+const QUIET: Color = Color::Rgb(185, 180, 214);
+const TEXT: Color = Color::Rgb(255, 255, 255);
 
 const WIDTH: u16 = 92;
 
 pub fn draw(frame: &mut Frame, app: &App) {
     let full = frame.area();
+    // Our own background, so the colors work in light and dark terminals.
+    frame.render_widget(Block::new().style(Style::new().fg(TEXT).bg(PURPLE)), full);
+    let band = Rect {
+        height: full.height.min(1),
+        ..full
+    };
+    frame.render_widget(Block::new().style(Style::new().fg(PURPLE).bg(YELLOW)), band);
     let width = full.width.min(WIDTH);
     let area = Rect {
         x: full.x + (full.width - width) / 2,
@@ -59,26 +73,15 @@ pub fn draw(frame: &mut Frame, app: &App) {
 fn header(frame: &mut Frame, area: Rect, app: &App) {
     let mut title = vec![Span::styled(
         "ditch-windows",
-        Style::new().fg(KRAFT).add_modifier(Modifier::BOLD),
+        Style::new().add_modifier(Modifier::BOLD),
     )];
     if app.demo {
-        title.push(Span::styled(
-            "  demo, all data is made up",
-            Style::new().fg(WARN),
-        ));
+        title.push(Span::raw("  demo, all data is made up"));
     } else if app.unlocked {
         let place = truncate(&storage::redact(&app.config.repo_url), 60);
-        title.push(Span::styled(format!("  {place}"), Style::new().fg(QUIET)));
+        title.push(Span::raw(format!("  {place}")));
     }
-    let tape = "▔".repeat(area.width as usize);
-    frame.render_widget(
-        Paragraph::new(vec![
-            Line::default(),
-            Line::from(title),
-            Line::styled(tape, Style::new().fg(KRAFT)),
-        ]),
-        area,
-    );
+    frame.render_widget(Paragraph::new(Line::from(title)), area);
 }
 
 fn keys(app: &App) -> &'static str {
@@ -122,7 +125,7 @@ fn error_line(app: &App) -> Line<'static> {
 fn field(frame: &mut Frame, area: Rect, value: &str) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(TAPE))
+        .border_style(Style::new().fg(SKY))
         .padding(Padding::horizontal(1));
     let inner = block.inner(area);
     // Keep the end of long input visible.
@@ -198,7 +201,7 @@ fn passphrase(frame: &mut Frame, area: Rect, app: &App, again: bool, new: bool) 
 fn row(selected: bool, spans: Vec<Span<'static>>) -> Line<'static> {
     let mut all = vec![Span::styled(
         if selected { "▌ " } else { "  " },
-        Style::new().fg(KRAFT),
+        Style::new().fg(YELLOW),
     )];
     all.extend(spans);
     let line = Line::from(all);
@@ -236,7 +239,7 @@ fn home(frame: &mut Frame, area: Rect, app: &App) {
 
 fn checkbox(on: bool) -> Span<'static> {
     if on {
-        Span::styled("[x] ", Style::new().fg(TAPE))
+        Span::styled("[x] ", Style::new().fg(SKY))
     } else {
         Span::styled("[ ] ", Style::new().fg(QUIET))
     }
@@ -351,7 +354,7 @@ fn mark(state: Option<State>, current: bool) -> Span<'static> {
         Some(State::Warning) => ("! ", WARN),
         Some(State::Skipped) => ("- ", QUIET),
         Some(State::Failed) => ("✗ ", BAD),
-        None if current => ("▸ ", KRAFT),
+        None if current => ("▸ ", YELLOW),
         None => ("· ", QUIET),
     };
     Span::styled(symbol, Style::new().fg(color))
@@ -383,7 +386,7 @@ fn busy(frame: &mut Frame, area: Rect, app: &App) {
         let [gauge, _] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(bar);
         frame.render_widget(
             Gauge::default()
-                .gauge_style(Style::new().fg(KRAFT).bg(Color::Rgb(50, 44, 38)))
+                .gauge_style(Style::new().fg(YELLOW).bg(NAVY))
                 .ratio(p.fraction.clamp(0.0, 1.0))
                 .label(format!(
                     "{:.0}%  {}, {}",
@@ -458,7 +461,7 @@ fn settings(frame: &mut Frame, area: Rect, app: &App) {
             i == app.cursor,
             vec![
                 Span::raw(format!("{name:<30}")),
-                Span::styled(value, Style::new().fg(TAPE)),
+                Span::styled(value, Style::new().fg(SKY)),
             ],
         ));
     }
@@ -506,13 +509,13 @@ fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
                 Line::raw(text.clone()),
                 Line::default(),
                 Line::from(vec![
-                    "y".fg(TAPE).bold(),
+                    "y".fg(SKY).bold(),
                     " yes    ".into(),
-                    "n".fg(TAPE).bold(),
+                    "n".fg(SKY).bold(),
                     " no".into(),
                 ]),
             ],
-            KRAFT,
+            RUST,
         ),
         Popup::Ask { path, .. } => (
             vec![
@@ -546,6 +549,7 @@ fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
             .wrap(Wrap { trim: false })
             .block(
                 Block::bordered()
+                    .style(Style::new().fg(TEXT).bg(NAVY))
                     .border_type(BorderType::Rounded)
                     .border_style(Style::new().fg(color))
                     .padding(Padding::new(2, 2, 1, 1)),

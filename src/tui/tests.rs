@@ -243,6 +243,31 @@ fn snapshot_for_website() {
     std::fs::write(path, to_html(&render(&h.app, 82, 23))).unwrap();
 }
 
+#[test]
+fn text_is_readable_on_its_background() {
+    fn luminance(c: Color) -> f64 {
+        let Color::Rgb(r, g, b) = c else {
+            panic!("{c:?} depends on the terminal")
+        };
+        let part = |v: u8| {
+            let v = f64::from(v) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+    }
+    for screen in [render(&app().app, 90, 28), render(&previewed().app, 90, 28)] {
+        for cell in screen.content() {
+            let (a, b) = (luminance(cell.fg), luminance(cell.bg));
+            let contrast = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+            assert!(contrast >= 4.5, "{cell:?} has contrast {contrast:.1}");
+        }
+    }
+}
+
 fn to_html(b: &Buffer) -> String {
     let mut out = String::new();
     for y in 0..b.area.height {
@@ -253,6 +278,11 @@ fn to_html(b: &Buffer) -> String {
                 Color::Rgb(r, g, b) => format!("color:#{r:02x}{g:02x}{b:02x}"),
                 _ => String::new(),
             };
+            if let Color::Rgb(r, g, b) = c.bg
+                && c.bg != view::PURPLE
+            {
+                style.push_str(&format!(";background:#{r:02x}{g:02x}{b:02x}"));
+            }
             if c.modifier.contains(Modifier::BOLD) {
                 style.push_str(";font-weight:700");
             }
