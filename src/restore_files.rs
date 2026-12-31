@@ -53,7 +53,7 @@ pub struct Stats {
     pub unchanged: usize,
     pub skipped: usize,
     pub kept_as_bak: usize,
-    /// Symbolic links are not recreated.
+    /// Links missing from the destination. They are not recreated.
     pub links: usize,
     pub failed: Vec<String>,
 }
@@ -79,7 +79,9 @@ pub fn merge_tree(src: &Path, dst: &Path, policy: &mut Policy) -> Result<Stats> 
         let target = dst.join(entry.path().strip_prefix(src)?);
         let kind = entry.file_type();
         if kind.is_symlink() {
-            stats.links += 1;
+            // Windows makes its own, such as "My Music" inside every Documents.
+            let present = target.is_symlink();
+            stats.links += usize::from(!present);
         } else if kind.is_dir() {
             // An empty folder is worth restoring; a clash is reported per file.
             if !target.exists() {
@@ -260,6 +262,19 @@ mod tests {
         };
         let stats = merge_tree(&src, &dst, &mut p).unwrap();
         assert_eq!((asked.get(), stats.kept_as_bak), (1, 2));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_missing_links_are_reported() {
+        use std::os::unix::fs::symlink;
+        let (_d, src, dst) = setup();
+        for link in [src.join("here"), dst.join("here"), src.join("missing")] {
+            symlink("sub", link).unwrap();
+        }
+        let stats = merge_tree(&src, &dst, &mut policy(ConflictMode::OverwriteKeepBak)).unwrap();
+        assert_eq!(stats.links, 1);
+        assert!(!dst.join("missing").is_symlink());
     }
 
     #[test]
