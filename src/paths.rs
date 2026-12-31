@@ -1,6 +1,6 @@
 //! Where ditch-windows keeps its own (non-backup) state.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use chrono::Utc;
@@ -51,7 +51,55 @@ pub fn restored_dir() -> PathBuf {
 /// The location suggested on first use. It is on the Windows drive, so the
 /// program warns that it has to be copied away before a reinstall.
 pub fn default_repo() -> Result<PathBuf> {
-    Ok(home_dir()?.join("ditch-windows-repo"))
+    if let Some(found) = find_repo() {
+        return Ok(found);
+    }
+    Ok(home_dir()?.join(REPO_NAME))
+}
+
+/// Name of the folder that holds the backups on a drive.
+pub const REPO_NAME: &str = "ditch-windows-repo";
+
+/// Looks for backups on drives that are plugged in, so that nobody has to know
+/// where Linux put the USB drive.
+fn find_repo() -> Option<PathBuf> {
+    let user = std::env::var("USER").unwrap_or_default();
+    let places = if cfg!(windows) {
+        Vec::new()
+    } else {
+        vec![
+            PathBuf::from("/run/media").join(&user),
+            PathBuf::from("/media").join(&user),
+            PathBuf::from("/media"),
+            PathBuf::from("/mnt"),
+        ]
+    };
+    find_repo_in(&places)
+}
+
+/// Finds the first drive below `places` with backups on it.
+fn find_repo_in(places: &[PathBuf]) -> Option<PathBuf> {
+    places
+        .iter()
+        .filter_map(|place| std::fs::read_dir(place).ok())
+        .flat_map(|drives| drives.flatten())
+        .map(|drive| drive.path().join(REPO_NAME))
+        .find(|folder| is_repo(folder))
+}
+
+/// Whether a folder is a restic repository.
+pub fn is_repo(folder: &Path) -> bool {
+    folder.join("config").is_file() && folder.join("snapshots").is_dir()
+}
+
+/// Whether a path is on the drive that a reinstall erases.
+pub fn on_windows_drive(path: &Path) -> bool {
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    cfg!(windows)
+        && path
+            .to_string_lossy()
+            .get(..2)
+            .is_some_and(|d| d.eq_ignore_ascii_case(&drive))
 }
 
 /// Sortable, readable backup identifier, e.g. `20261230T181500Z-a1b2c3`.
@@ -63,4 +111,20 @@ pub fn new_backup_id() -> Result<String> {
         Utc::now().format("%Y%m%dT%H%M%SZ"),
         crate::util::hex(&buf)
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_backups_on_a_drive() {
+        let dir = tempfile::tempdir().unwrap();
+        let places = [dir.path().join("nothing"), dir.path().to_path_buf()];
+        let repo = dir.path().join("USB").join(REPO_NAME);
+        std::fs::create_dir_all(repo.join("snapshots")).unwrap();
+        assert_eq!(find_repo_in(&places), None, "not a repository yet");
+        std::fs::write(repo.join("config"), "x").unwrap();
+        assert_eq!(find_repo_in(&places), Some(repo));
+    }
 }

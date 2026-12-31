@@ -87,6 +87,7 @@ def first_run():
         [
             ("Where should your backups go", "\x15" + repo),
             ("repo", "\r"),
+            ("same drive as Windows", "\r"),
             ("Enter your backup passphrase", "secret one\r"),
             ("Create a passphrase", "secret one\r"),
             ("Type it once more", "secret one\r"),

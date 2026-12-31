@@ -254,23 +254,13 @@ fn setup(repo: Option<&str>, no_download: bool) -> Result<()> {
     }
     println!("Backups:  {}", storage::redact(&cfg.repo_url));
     println!("Config:   {}", path.display());
-    if storage::local_path(&cfg.repo_url).is_some_and(on_windows_drive) {
+    if storage::local_path(&cfg.repo_url).is_some_and(paths::on_windows_drive) {
         println!(
-            "\nThis location is on the same drive as Windows. Copy the folder to another\ndrive before you reinstall, or run `ditch-windows setup --repo E:`."
+            "\nThis location is on the same drive as Windows. It is erased when you\ninstall Linux or reinstall Windows. Use another drive: run `ditch-windows setup --repo E:`."
         );
     }
     println!("\nReady. Run `ditch-windows` to start.");
     Ok(())
-}
-
-/// Whether a path is on the drive that a reinstall erases.
-fn on_windows_drive(path: &Path) -> bool {
-    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
-    cfg!(windows)
-        && path
-            .to_string_lossy()
-            .get(..2)
-            .is_some_and(|d| d.eq_ignore_ascii_case(&drive))
 }
 
 /// The `config` commands.

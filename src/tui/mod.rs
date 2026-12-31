@@ -191,6 +191,10 @@ pub struct App {
     pub popup: Option<Popup>,
     /// Whether a repository is open.
     pub unlocked: bool,
+    /// True on Linux, where people come to restore a backup, not to start one.
+    pub arriving: bool,
+    /// The location that the user was already warned about.
+    warned: String,
     /// Set to end the program.
     quit: bool,
     /// Where work is sent.
@@ -291,6 +295,8 @@ impl App {
             report: Report::default(),
             popup: None,
             unlocked: false,
+            arriving: !cfg!(windows),
+            warned: String::new(),
             quit: false,
             jobs,
         }
@@ -356,6 +362,13 @@ impl App {
         match msg {
             Msg::Event(event) => self.progress(event),
             Msg::Ask(path, reply) => self.popup = Some(Popup::Ask { path, reply }),
+            Msg::NewRepository if self.arriving => {
+                self.ask_location();
+                self.error = Some(
+                    t("There is no backup here. Is the drive plugged in, and is this the right folder?")
+                        .into(),
+                );
+            }
             Msg::NewRepository => self.go(Screen::Passphrase {
                 first: None,
                 new: true,
@@ -372,7 +385,7 @@ impl App {
                 self.backups = backups;
                 self.go(Screen::Home);
                 // On Linux, people come to restore.
-                self.cursor = usize::from(!cfg!(windows));
+                self.cursor = usize::from(self.arriving);
             }
             Msg::BackedUp(manifest, backups) => {
                 self.backups = backups;
@@ -550,6 +563,16 @@ impl App {
             KeyCode::Esc if self.unlocked => self.go(Screen::Settings),
             KeyCode::Esc => self.quit = true,
             KeyCode::Enter => match storage::parse(&self.input) {
+                Ok(repo)
+                    if repo != self.warned
+                        && storage::local_path(&repo).is_some_and(paths::on_windows_drive) =>
+                {
+                    self.error = Some(
+                        t("This is on the same drive as Windows and is erased with it. Use another drive, or press enter again to keep it.")
+                            .into(),
+                    );
+                    self.warned = repo;
+                }
                 Ok(repo) => {
                     let config = Config {
                         repo_url: repo,

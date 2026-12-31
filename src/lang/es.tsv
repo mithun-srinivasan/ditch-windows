@@ -125,3 +125,5 @@ restore this and all others	restaurar este y todos los demás
 keep this and all others	conservar este y todos los demás
 Restore finished	Restauración terminada
 Your backups are healthy	Tus copias están bien
+There is no backup here. Is the drive plugged in, and is this the right folder?	Aquí no hay ninguna copia. ¿Está conectada la unidad y es esta la carpeta correcta?
+This is on the same drive as Windows and is erased with it. Use another drive, or press enter again to keep it.	Está en la misma unidad que Windows y se borrará con él. Usa otra unidad o pulsa Enter otra vez para mantenerla.

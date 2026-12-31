@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::Result;
@@ -14,7 +14,7 @@ use ditch_windows::modules::{Captured, Module, Restored, wifi};
 use ditch_windows::{demo, restic};
 
 /// Saves fixed files, as a module would have written them on Windows.
-struct FromWindows(&'static str, &'static [(&'static str, &'static str)]);
+struct FromWindows(&'static str, Vec<(&'static str, Vec<u8>)>);
 
 impl Module for FromWindows {
     fn name(&self) -> &'static str {
@@ -23,12 +23,12 @@ impl Module for FromWindows {
     fn backup(&self, e: &Engine, id: &str, dir: &Path) -> Result<Captured> {
         if self.0 == "wifi" {
             let secret = SecretDir::new(e)?;
-            for (name, text) in self.1 {
+            for (name, text) in &self.1 {
                 fs::write(secret.path().join(name), text)?;
             }
             return wifi::store(e, id, dir, &secret);
         }
-        for (name, text) in self.1 {
+        for (name, text) in &self.1 {
             let path = dir.join(name);
             fs::create_dir_all(path.parent().unwrap())?;
             fs::write(path, text)?;
@@ -46,51 +46,61 @@ impl Module for FromWindows {
 /// What Windows exports for a network with a password.
 const NETWORK: &str = r#"<?xml version="1.0"?><WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1"><name>Home</name><SSIDConfig><SSID><name>Home</name></SSID></SSIDConfig><MSM><security><authEncryption><authentication>WPA2PSK</authentication></authEncryption><sharedKey><protected>false</protected><keyMaterial>secret pass</keyMaterial></sharedKey></security></MSM></WLANProfile>"#;
 
-#[test]
-fn a_windows_backup_is_restored_on_linux() {
-    let dir = tempfile::tempdir().unwrap();
-    let base = dir.path();
-    let binary = restic::find("").expect("restic is needed for these tests");
-    let mut e = demo::engine(base, binary.clone(), Box::new(|_| {})).unwrap();
+/// Makes a backup below `base` that looks as if it came from Windows. `app` is
+/// a winget id, and `font` the contents of a font.
+fn windows_backup(base: &Path, binary: PathBuf, app: &str, font: Vec<u8>) -> Engine {
+    let apps = format!(
+        r#"{{"Sources":[{{"Packages":[{{"PackageIdentifier":"{app}","Version":"3"}},{{"PackageIdentifier":"Microsoft.Office"}}],"SourceDetails":{{"Name":"winget"}}}}]}}"#
+    );
+    let mut e = demo::engine(base, binary, Box::new(|_| {})).unwrap();
     e.modules = vec![
         Box::new(FromWindows(
             "winget",
-            &[
+            vec![
                 (
                     "apps.json",
-                    r#"{"Sources":[{"Packages":[{"PackageIdentifier":"VideoLAN.VLC","Version":"3"},{"PackageIdentifier":"Microsoft.Office"}],"SourceDetails":{"Name":"winget"}}]}"#,
+                    apps.into_bytes(),
                 ),
                 (
                     "inventory.json",
-                    r#"{"captured_at":"2026-01-02T03:04:05Z","manual":[{"name":"Old Game","install_source":"manual"}]}"#,
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","manual":[{"name":"Old Game","install_source":"manual"}]}"#.into(),
                 ),
             ],
         )),
-        Box::new(FromWindows("wifi", &[("Home.xml", NETWORK)])),
+        Box::new(FromWindows("wifi", vec![("Home.xml", NETWORK.into())])),
         Box::new(FromWindows(
             "fonts",
-            &[
+            vec![
                 (
                     "fonts.json",
-                    r#"{"captured_at":"2026-01-02T03:04:05Z","fonts":[{"display_name":"Demo (TrueType)","file_name":"Demo.ttf","backup_file":"files/0000-Demo.ttf","scope":"system"}]}"#,
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","fonts":[{"display_name":"Demo (TrueType)","file_name":"Demo.ttf","backup_file":"files/0000-Demo.ttf","scope":"system"}]}"#.into(),
                 ),
-                ("files/0000-Demo.ttf", "font"),
+                ("files/0000-Demo.ttf", font),
             ],
         )),
         Box::new(FromWindows(
             "theme",
-            &[
+            vec![
                 (
                     "theme.json",
-                    r#"{"captured_at":"2026-01-02T03:04:05Z","theme":{"wallpaper":"C:\\w.jpg","apps_use_light_theme":0,"accent_color":4292114432},"wallpaper_file":"assets/wallpaper.jpg"}"#,
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","theme":{"wallpaper":"C:\\w.jpg","apps_use_light_theme":0,"accent_color":4292114432},"wallpaper_file":"assets/wallpaper.jpg"}"#.into(),
                 ),
-                ("assets/wallpaper.jpg", "picture"),
+                ("assets/wallpaper.jpg", "picture".into()),
             ],
         )),
     ];
     let names = ["winget", "wifi", "fonts", "theme"].map(String::from);
     let manifest = e.backup(&names).unwrap();
     assert!(!manifest.partial, "{manifest:?}");
+    e
+}
+
+#[test]
+fn a_windows_backup_is_restored_on_linux() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path();
+    let binary = restic::find("").expect("restic is needed for these tests");
+    let e = windows_backup(base, binary.clone(), "VideoLAN.VLC", b"font".into());
 
     // Stand-ins that write down how they were called.
     let bin = base.join("bin");
@@ -178,4 +188,35 @@ fn restic_is_downloaded_when_it_is_missing() {
     let errors = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.success(), "{errors}");
     assert!(dir.path().join("bin/restic").is_file());
+}
+
+/// The same restore with the real NetworkManager, Flatpak and GNOME settings.
+/// The script installs them, so it only runs on CI.
+#[test]
+fn a_real_desktop_accepts_the_restore() {
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let binary = restic::find("").expect("restic is needed for these tests");
+    let fonts = Command::new("find")
+        .args(["/usr/share/fonts", "-name", "*.ttf"])
+        .output()
+        .unwrap();
+    let fonts = String::from_utf8(fonts.stdout).unwrap();
+    let font = fs::read(fonts.lines().next().expect("a font to copy")).unwrap();
+    let e = windows_backup(dir.path(), binary.clone(), "Telegram.TelegramDesktop", font);
+    let home = dir.path().join("new-home");
+    fs::create_dir(&home).unwrap();
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/linux-e2e.sh");
+    let status = Command::new("bash")
+        .arg(script)
+        .arg(env!("CARGO_BIN_EXE_ditch-windows"))
+        .arg(&e.restic.repo)
+        .arg(&home)
+        .env("RESTIC_PASSWORD", demo::PASSPHRASE)
+        .env("DITCH_RESTIC_BINARY", &binary)
+        .status()
+        .unwrap();
+    assert!(status.success(), "see the output of the script above");
 }

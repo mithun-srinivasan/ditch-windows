@@ -125,3 +125,5 @@ restore this and all others	restaurer celui-ci et tous les autres
 keep this and all others	garder celui-ci et tous les autres
 Restore finished	Restauration terminée
 Your backups are healthy	Vos sauvegardes sont saines
+There is no backup here. Is the drive plugged in, and is this the right folder?	Il n’y a pas de sauvegarde ici. Le disque est-il branché, et est-ce le bon dossier ?
+This is on the same drive as Windows and is erased with it. Use another drive, or press enter again to keep it.	C’est sur le même disque que Windows et sera effacé avec lui. Utilisez un autre disque, ou appuyez encore sur Entrée.

@@ -125,3 +125,5 @@ restore this and all others	diese und alle weiteren wiederherstellen
 keep this and all others	diese und alle weiteren behalten
 Restore finished	Wiederherstellung fertig
 Your backups are healthy	Deine Sicherungen sind in Ordnung
+There is no backup here. Is the drive plugged in, and is this the right folder?	Hier ist keine Sicherung. Ist das Laufwerk angeschlossen, und ist das der richtige Ordner?
+This is on the same drive as Windows and is erased with it. Use another drive, or press enter again to keep it.	Das liegt auf demselben Laufwerk wie Windows und wird mit ihm gelöscht. Nimm ein anderes, oder drücke noch einmal Enter.

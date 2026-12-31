@@ -80,7 +80,14 @@ fn folder(path: &str) -> Result<String> {
         _ => PathBuf::from(path),
     };
     if starts_with_drive(path) || expanded.is_absolute() {
-        return Ok(expanded.to_string_lossy().into_owned());
+        // Pointing at the drive is enough to find the backups on it.
+        let inside = expanded.join(paths::REPO_NAME);
+        let folder = if !paths::is_repo(&expanded) && paths::is_repo(&inside) {
+            inside
+        } else {
+            expanded
+        };
+        return Ok(folder.to_string_lossy().into_owned());
     }
     // Relative paths would silently change meaning with the current folder.
     Ok(std::env::current_dir()?
@@ -162,6 +169,18 @@ mod tests {
         ] {
             assert_eq!(parse(input).unwrap(), want, "{input}");
         }
+    }
+
+    #[test]
+    fn finds_the_backups_inside_a_drive() {
+        let dir = tempfile::tempdir().unwrap();
+        let drive = dir.path().to_string_lossy().into_owned();
+        assert_eq!(parse(&drive).unwrap(), drive);
+        let repo = dir.path().join(paths::REPO_NAME);
+        std::fs::create_dir_all(repo.join("snapshots")).unwrap();
+        std::fs::write(repo.join("config"), "x").unwrap();
+        assert_eq!(parse(&drive).unwrap(), repo.to_string_lossy());
+        assert_eq!(parse(&repo.to_string_lossy()).unwrap(), repo.to_string_lossy());
     }
 
     #[test]

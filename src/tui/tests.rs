@@ -142,6 +142,11 @@ fn nothing_selected_is_explained() {
 #[test]
 fn new_passphrase_must_match() {
     let mut h = app();
+    h.app.arriving = true;
+    h.app.message(worker::Msg::NewRepository);
+    assert_eq!(h.app.screen, Screen::Location, "nothing new on Linux");
+    assert!(h.app.error.is_some());
+    h.app.arriving = false;
     h.app.message(worker::Msg::NewRepository);
     for text in ["one", "two"] {
         text.chars()
