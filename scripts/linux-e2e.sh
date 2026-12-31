@@ -29,10 +29,12 @@ dbus-run-session -- bash "$home/session.sh" "$exe" "$repo"
 
 check 'dark mode is on' "grep -q prefer-dark '$home/scheme'"
 check 'the wallpaper is set' "grep -q restored/wallpaper.jpg '$home/picture'"
-check 'the network is known' "sudo nmcli -g 802-11-wireless.ssid connection show id Home | grep -qx Home"
-check 'its password is saved' "sudo nmcli -s -g 802-11-wireless-security.psk connection show id Home | grep -qx 'secret pass'"
-check 'the app is installed' "flatpak list --user --app --columns=application | grep -qx org.telegram.desktop"
-check 'the font is found' "fc-list | grep -q '$home/.local/share/fonts/Demo.ttf'"
+check 'the network is known' "sudo nmcli -g 802-11-wireless.ssid connection show id Home | grep -x Home >/dev/null"
+check 'its password is saved' "sudo nmcli -s -g 802-11-wireless-security.psk connection show id Home | grep -x 'secret pass' >/dev/null"
+check 'the app is installed' "flatpak list --user --app --columns=application | grep -x org.telegram.desktop >/dev/null"
+# Not `fc-list | grep -q`: grep stops at the first match, and fc-list then fails.
+fc-list > "$home/fonts"
+check 'the font is found' "grep -q '$home/.local/share/fonts/Demo.ttf' '$home/fonts'"
 
 echo 'Restoring again must not add anything twice'
 "$exe" restore --apply --yes --only wifi --repo "$repo" | tee "$home/again"

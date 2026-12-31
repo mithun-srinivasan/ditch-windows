@@ -15,6 +15,8 @@ fn the_demo_command_works_and_cleans_up() {
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script])
         .env("TEMP", dir.path())
         .env("TMP", dir.path())
+        // PowerShell 7 starts the tests on CI, and its modules confuse this one.
+        .env_remove("PSModulePath")
         .env_remove("DITCH_RESTIC_BINARY")
         .output()
         .unwrap();
