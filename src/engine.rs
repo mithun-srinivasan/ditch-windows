@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -175,8 +175,13 @@ impl Engine {
     pub fn temp_dir(&self, purpose: &str) -> Result<TempDir> {
         let root = self.data_dir.join("tmp");
         fs::create_dir_all(&root).with_context(|| format!("create {}", root.display()))?;
-        tempfile::Builder::new()
-            .prefix(&format!("{purpose}-"))
+        let prefix = format!("{purpose}-");
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(&prefix);
+        // On Windows, the profile folder is private already.
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        builder
             .tempdir_in(&root)
             .context("create a temporary folder")
     }
@@ -189,13 +194,19 @@ impl Engine {
             return;
         };
         for entry in entries.flatten() {
+            // Secrets are only needed for moments, but a first backup to the
+            // cloud can take days.
+            let secret = entry.file_name().to_string_lossy().starts_with("secret-");
+            let limit = if secret { DAY } else { 7 * DAY };
             let old = entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| {
                 SystemTime::now()
                     .duration_since(t)
-                    .is_ok_and(|age| age > DAY)
+                    .is_ok_and(|age| age > limit)
             });
             if old && entry.path().is_dir() {
-                wipe(&entry.path());
+                if secret {
+                    wipe(&entry.path());
+                }
                 let _ = fs::remove_dir_all(entry.path());
             }
         }
@@ -380,6 +391,8 @@ impl Engine {
 
     /// Opens a backup by id, unique id prefix, or the newest when `None`.
     pub fn open(&self, id: Option<&str>) -> Result<OpenBackup> {
+        // On Linux, people restore and never back up, so tidy up here too.
+        self.sweep_temp();
         // Find the metadata snapshot: the newest, an exact id, or a unique
         // start.
         let snaps = self.restic.snapshots(&["kind=metadata", TOOL_TAG])?;
@@ -409,8 +422,12 @@ impl Engine {
             .first()
             .context("the backup record has no path")?;
         let stage = self.temp_dir("open")?;
-        self.restic
+        let failed = self
+            .restic
             .restore(&snap.id, source, stage.path(), &|_| {})?;
+        if let Some(problem) = failed.first() {
+            bail!("the backup record could not be read completely: {problem}");
+        }
         let manifest = Manifest::read(&stage.path().join("manifest.json"))?;
         let problems = util::verify_hashes(stage.path(), &manifest.hashes);
         if !problems.is_empty() {
@@ -535,7 +552,7 @@ pub fn wipe(dir: &Path) {
             && let Ok(meta) = entry.metadata()
             && let Ok(mut f) = fs::OpenOptions::new().write(true).open(entry.path())
         {
-            let _ = f.write_all(&vec![0u8; meta.len() as usize]);
+            let _ = io::copy(&mut io::repeat(0).take(meta.len()), &mut f);
             let _ = f.sync_all();
         }
     }

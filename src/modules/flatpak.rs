@@ -8,7 +8,8 @@ use anyhow::Result;
 
 use super::Restored;
 use crate::engine::{Engine, ModulePreview};
-use crate::util::{self, count};
+use crate::restore_files::write_checklist;
+use crate::util::count;
 use crate::{paths, proc};
 
 /// The matching apps, one per line. See the comment at the top of the file.
@@ -101,7 +102,7 @@ pub fn preview(ids: &[String], manual: usize) -> ModulePreview {
 pub fn restore(e: &Engine, ids: &[String], manual: &[String]) -> Result<Restored> {
     let plan = plan(ids);
     let list = paths::restored_dir().join("apps-on-linux.md");
-    util::write_atomic(&list, checklist(&plan, manual).as_bytes())?;
+    write_checklist(&list, checklist(&plan, manual).as_bytes())?;
     let mut result = Restored::default();
     result
         .notes
@@ -148,7 +149,8 @@ pub fn restore(e: &Engine, ids: &[String], manual: &[String]) -> Result<Restored
 fn checklist(plan: &Plan, manual: &[String]) -> String {
     let mut out = String::from("# Your Windows apps on Linux\n");
     if !plan.install.is_empty() {
-        out.push_str("\n## Installed from Flathub\n\n");
+        out.push_str("\n## On Flathub\n\n");
+        out.push_str("These are installed for you. If one is missing, run its command.\n\n");
         for app in &plan.install {
             let _ = writeln!(out, "- `flatpak install flathub {app}`");
         }

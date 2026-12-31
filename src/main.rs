@@ -476,7 +476,12 @@ fn restore(
         .collect();
     let outcomes = engine.restore(&backup, &usable)?;
     println!("\nRestore finished");
-    Ok(print_outcomes(&outcomes, "restored"))
+    let code = print_outcomes(&outcomes, "restored");
+    if usable.len() < selected.len() {
+        println!("Not everything could be restored. See the preview above.");
+        return Ok(ExitCode::from(PARTIAL));
+    }
+    Ok(code)
 }
 
 /// Asks a yes or no question. Anything but yes means no.
@@ -553,7 +558,7 @@ fn run_demo(interactive: bool, apply: bool) -> Result<ExitCode> {
     let temp = tempfile::Builder::new().prefix("ditch-demo-").tempdir()?;
     let base: PathBuf = demo::base_dir().unwrap_or_else(|| temp.path().to_path_buf());
     if interactive {
-        tui::run(Some(demo_setup(base, binary)))?;
+        tui::run(Some(tui::Demo { base, binary }))?;
         return Ok(ExitCode::SUCCESS);
     }
     println!("Demo: everything below is made up. Your files are not read or changed.\n");
@@ -566,11 +571,6 @@ fn run_demo(interactive: bool, apply: bool) -> Result<ExitCode> {
     println!();
     verify(&engine, None, true)?;
     Ok(code)
-}
-
-/// Tells the interface where the demo may write.
-fn demo_setup(base: PathBuf, binary: PathBuf) -> tui::Demo {
-    tui::Demo { base, binary }
 }
 
 #[cfg(test)]

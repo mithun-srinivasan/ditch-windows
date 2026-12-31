@@ -6,9 +6,10 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 use anyhow::Result;
-use ditch_windows::engine::{Engine, ModulePreview, SecretDir};
+use ditch_windows::engine::{Engine, ModulePreview, SecretDir, State};
 use ditch_windows::manifest::ModuleStatus;
 use ditch_windows::modules::{Captured, Module, Restored, wifi};
 use ditch_windows::{demo, restic};
@@ -63,7 +64,7 @@ fn windows_backup(base: &Path, binary: PathBuf, app: &str, font: Vec<u8>) -> Eng
                 ),
                 (
                     "inventory.json",
-                    r#"{"captured_at":"2026-01-02T03:04:05Z","manual":[{"name":"Old Game","install_source":"manual"}]}"#.into(),
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","manual":[{"name":"Old Game","install_source":"manual"}],"scoop":[{"name":"ripgrep","install_source":"scoop"}]}"#.into(),
                 ),
             ],
         )),
@@ -118,7 +119,7 @@ fn a_windows_backup_is_restored_on_linux() {
     }
     let home = base.join("new home");
     fs::create_dir(&home).unwrap();
-    let run = |args: &[&str]| {
+    let run = |desktop: &str, args: &[&str]| {
         let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
         let out = Command::new(env!("CARGO_BIN_EXE_ditch-windows"))
             .args(args)
@@ -128,7 +129,7 @@ fn a_windows_backup_is_restored_on_linux() {
             .env("RESTIC_PASSWORD", demo::PASSPHRASE)
             .env("DITCH_RESTIC_BINARY", &binary)
             .env("DITCH_WINDOWS_HOME", home.join("state"))
-            .env("XDG_CURRENT_DESKTOP", "ubuntu:GNOME")
+            .env("XDG_CURRENT_DESKTOP", desktop)
             .env_remove("XDG_DATA_HOME")
             .env_remove("USERPROFILE")
             .output()
@@ -139,15 +140,16 @@ fn a_windows_backup_is_restored_on_linux() {
         text
     };
 
-    let preview = run(&["restore"]);
+    let gnome = "ubuntu:GNOME";
+    let preview = run(gnome, &["restore"]);
     assert!(
         preview.contains("1 app to install from Flathub"),
         "{preview}"
     );
-    assert!(preview.contains("2 apps without a match"), "{preview}");
+    assert!(preview.contains("3 apps without a match"), "{preview}");
     assert!(!log.exists(), "the preview changed something");
 
-    run(&["restore", "--apply", "--yes"]);
+    run(gnome, &["restore", "--apply", "--yes"]);
     let calls = fs::read_to_string(&log).unwrap();
     for want in [
         "flatpak install --user --noninteractive --or-update flathub org.videolan.VLC",
@@ -164,9 +166,102 @@ fn a_windows_backup_is_restored_on_linux() {
         "a replacement was installed"
     );
     assert!(home.join(".local/share/fonts/Demo.ttf").is_file());
-    let list = fs::read_to_string(home.join("state/restored/apps-on-linux.md")).unwrap();
+    let path = home.join("state/restored/apps-on-linux.md");
+    let list = fs::read_to_string(&path).unwrap();
     assert!(list.contains("try LibreOffice"), "{list}");
     assert!(list.contains("Old Game"), "{list}");
+    assert!(list.contains("ripgrep"), "{list}");
+
+    // Restoring again keeps a list that was worked on, and on Cinnamon does not
+    // claim more than the wallpaper.
+    fs::write(&path, list.replace("[ ] Old Game", "[x] Old Game")).unwrap();
+    let text = run("X-Cinnamon", &["restore", "--apply", "--yes"]);
+    let kept = fs::read_to_string(home.join("state/restored/apps-on-linux.md.bak")).unwrap();
+    assert!(kept.contains("[x] Old Game"), "{kept}");
+    assert!(
+        text.contains("could not take over the dark or light mode and the accent color"),
+        "{text}"
+    );
+    let calls = fs::read_to_string(&log).unwrap();
+    assert!(calls.contains("org.cinnamon.desktop.background picture-uri"));
+}
+
+/// restic reports a file it cannot write and goes on. So should the restore.
+#[test]
+fn one_failing_file_does_not_cost_its_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = restic::find("").expect("restic is needed for these tests");
+    let mut e = demo::engine(dir.path(), real.clone(), Box::new(|_| {})).unwrap();
+    let documents = e.home.join("Documents");
+    fs::write(documents.join("big.bin"), vec![7; 4 << 20]).unwrap();
+    e.backup(&["files".into()]).unwrap();
+    fs::remove_dir_all(&documents).unwrap();
+
+    // From here on, restic may not write files larger than 1 MiB.
+    let limited = dir.path().join("restic-limited");
+    let text = format!(
+        "#!/bin/sh\ntrap '' XFSZ\nulimit -f 2048\nexec '{}' \"$@\"\n",
+        real.display()
+    );
+    fs::write(&limited, text).unwrap();
+    fs::set_permissions(&limited, fs::Permissions::from_mode(0o755)).unwrap();
+    e.restic.binary = limited;
+
+    let backup = e.open(None).unwrap();
+    let outcomes = e.restore(&backup, &["files".into()]).unwrap();
+    assert_eq!(outcomes[0].state, State::Warning, "{outcomes:?}");
+    let notes = outcomes[0].notes.join("\n");
+    assert!(notes.contains("Documents/big.bin"), "{notes}");
+    assert!(documents.join("welcome.txt").is_file(), "{notes}");
+    assert!(!documents.join("big.bin").exists(), "half a file is worse");
+}
+
+#[test]
+fn leaving_something_out_is_not_a_success() {
+    let dir = tempfile::tempdir().unwrap();
+    let binary = restic::find("").expect("restic is needed for these tests");
+    let mut e = demo::engine(dir.path(), binary.clone(), Box::new(|_| {})).unwrap();
+    // The real module finds nothing to read here.
+    e.modules = vec![Box::new(FromWindows("fonts", Vec::new()))];
+    e.backup(&["fonts".into()]).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ditch-windows"))
+        .args(["restore", "--apply", "--yes", "--repo", &e.restic.repo])
+        .env("RESTIC_PASSWORD", demo::PASSPHRASE)
+        .env("DITCH_RESTIC_BINARY", &binary)
+        .env("DITCH_WINDOWS_HOME", dir.path().join("state"))
+        .env("HOME", dir.path())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(3), "{out:?}");
+}
+
+/// Leftovers of a crash must not keep passwords around, and nobody else may
+/// look into a folder in use.
+#[test]
+fn temporary_folders_are_private_and_do_not_pile_up() {
+    let dir = tempfile::tempdir().unwrap();
+    let binary = restic::find("").expect("restic is needed for these tests");
+    let e = demo::engine(dir.path(), binary, Box::new(|_| {})).unwrap();
+    e.backup(&["fonts".into()]).unwrap();
+    let secret = SecretDir::new(&e).unwrap();
+    let mode = secret.path().metadata().unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+
+    let days_ago = |days: u64| SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60);
+    let leftover = |name: &str, days: u64| {
+        let path = e.data_dir.join("tmp").join(name);
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("a"), "x").unwrap();
+        let folder = fs::File::open(&path).unwrap();
+        folder.set_modified(days_ago(days)).unwrap();
+        path
+    };
+    let password = leftover("secret-old", 2);
+    let running = leftover("backup-slow", 2);
+    let files = leftover("files-old", 8);
+    e.open(None).unwrap();
+    assert!(!password.exists() && !files.exists());
+    assert!(running.exists(), "a first backup can take days");
 }
 
 /// Many distributions package a restic that is too old, so the program brings

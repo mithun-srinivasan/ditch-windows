@@ -136,6 +136,83 @@ fn missing_folders_make_a_backup_partial() {
     assert!(m.modules["files"].warnings[0].contains("Pictures"));
 }
 
+/// The record of a backup can outlive the data that belongs to it.
+#[test]
+fn verify_notices_that_the_networks_are_gone() {
+    let dir = tempfile::tempdir().unwrap();
+    let e = engine(dir.path());
+    let manifest = e.backup(&["wifi".into(), "fonts".into()]).unwrap();
+    let out = std::process::Command::new(&e.restic.binary)
+        .args(["forget", &manifest.modules["wifi"].snapshots[0]])
+        .env("RESTIC_REPOSITORY", &e.restic.repo)
+        .env("RESTIC_PASSWORD", demo::PASSPHRASE)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let (_, checks) = e.verify(None, false).unwrap();
+    let state = |name: &str| checks.iter().find(|o| o.module == name).unwrap().state;
+    assert_eq!(state("wifi"), State::Failed, "{checks:?}");
+    assert_eq!(state("fonts"), State::Done, "{checks:?}");
+}
+
+/// The backup folder may be inside a saved folder, and its name may contain
+/// characters that mean something in a pattern.
+#[test]
+fn the_repository_is_not_saved_into_itself() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut e = engine(dir.path());
+    let repo = e.home.join("Documents/Backups [old]");
+    e.restic = Restic::new(
+        repo.to_string_lossy().into_owned(),
+        demo::PASSPHRASE.into(),
+        e.restic.binary.clone(),
+    );
+    let manifest = e.backup(&["files".into()]).unwrap();
+    assert_eq!(manifest.modules["files"].item_count, 5, "{manifest:?}");
+}
+
+/// Windows can keep Documents on a server, as `\\server\share\Documents`.
+#[cfg(windows)]
+#[test]
+fn folders_on_a_server_can_be_restored() {
+    let dir = tempfile::tempdir().unwrap();
+    let e = engine(dir.path());
+    let local = dir.path().canonicalize().unwrap();
+    let local = local.to_string_lossy().replace(r"\\?\", "");
+    // Every Windows shares its drives with administrators under this name.
+    let shared = format!(r"\\localhost\{}$\{}\shared", &local[..1], &local[3..]);
+    let shared = std::path::PathBuf::from(shared);
+    if fs::create_dir(&shared).is_err() {
+        eprintln!("skipped: this account may not use the shared drive");
+        return;
+    }
+    fs::write(shared.join("a.txt"), "x").unwrap();
+    e.restic.init().unwrap();
+    let options = restic::BackupOptions {
+        tags: Vec::new(),
+        excludes: &[],
+        vss: false,
+    };
+    let saved = e
+        .restic
+        .backup(std::slice::from_ref(&shared), &options, &|_| {})
+        .unwrap();
+    let source = shared.to_string_lossy();
+    let prefix = restic::snapshot_path(&source);
+    let mut listed = Vec::new();
+    e.restic
+        .list_files(&saved.snapshot, |path, _| listed.push(path.to_string()))
+        .unwrap();
+    assert_eq!(listed, [format!("{prefix}/a.txt")]);
+    let target = dir.path().join("out");
+    let failed = e
+        .restic
+        .restore(&saved.snapshot, &source, &target, &|_| {})
+        .unwrap();
+    assert!(failed.is_empty(), "{failed:?}");
+    assert!(target.join("a.txt").is_file());
+}
+
 #[test]
 fn every_module_has_a_description() {
     for m in modules::all() {

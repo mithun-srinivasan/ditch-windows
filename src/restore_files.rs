@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use walkdir::WalkDir;
 
 use crate::config::ConflictMode;
-use crate::proc;
+use crate::{proc, util};
 
 /// A person's answer when a restored file differs from the existing one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,6 +172,15 @@ fn move_file(src: &Path, dst: &Path) -> Result<()> {
     copy_file(src, dst)
 }
 
+/// Writes a checklist. An existing one that differs is kept as `.bak`, because
+/// the person may have ticked things off.
+pub fn write_checklist(path: &Path, text: &[u8]) -> Result<()> {
+    if fs::read(path).is_ok_and(|old| old != text) {
+        set_aside(path)?;
+    }
+    util::write_atomic(path, text)
+}
+
 /// Copies through a temporary file, keeping the modification time.
 pub fn copy_file(src: &Path, dst: &Path) -> Result<()> {
     let parent = dst.parent().context("no parent folder")?;
@@ -182,6 +191,11 @@ pub fn copy_file(src: &Path, dst: &Path) -> Result<()> {
     if let Ok(modified) = input.metadata().and_then(|m| m.modified()) {
         let _ = tmp.as_file().set_modified(modified);
     }
+    // Temporary files are private. Moving would have kept the permissions, so
+    // copying has to as well.
+    #[cfg(unix)]
+    tmp.as_file()
+        .set_permissions(input.metadata()?.permissions())?;
     tmp.as_file().sync_all()?;
     tmp.persist(dst)
         .with_context(|| format!("write {}", dst.display()))?;
@@ -279,6 +293,33 @@ mod tests {
         };
         let stats = merge_tree(&src, &dst, &mut p).unwrap();
         assert_eq!((asked.get(), stats.kept_as_bak), (1, 2));
+    }
+
+    #[test]
+    fn a_checklist_with_ticks_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let list = dir.path().join("restored/apps.md");
+        write_checklist(&list, b"- [ ] VLC").unwrap();
+        write_checklist(&list, b"- [ ] VLC").unwrap();
+        assert!(!dir.path().join("restored/apps.md.bak").exists());
+        fs::write(&list, "- [x] VLC").unwrap();
+        write_checklist(&list, b"- [ ] VLC").unwrap();
+        let read = |name: &str| fs::read_to_string(dir.path().join("restored").join(name));
+        assert_eq!(read("apps.md").unwrap(), "- [ ] VLC");
+        assert_eq!(read("apps.md.bak").unwrap(), "- [x] VLC");
+    }
+
+    /// Copying happens when the target is on another drive.
+    #[cfg(unix)]
+    #[test]
+    fn copies_keep_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("a"), dir.path().join("b"));
+        fs::write(&src, "x").unwrap();
+        fs::set_permissions(&src, fs::Permissions::from_mode(0o644)).unwrap();
+        copy_file(&src, &dst).unwrap();
+        assert_eq!(dst.metadata().unwrap().permissions().mode() & 0o777, 0o644);
     }
 
     #[cfg(unix)]

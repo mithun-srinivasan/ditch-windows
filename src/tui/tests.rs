@@ -221,6 +221,21 @@ fn every_screen_draws_at_any_size() {
 }
 
 #[test]
+fn a_damaged_backup_is_not_called_healthy() {
+    let outcome = |state| Outcome {
+        module: "wifi".into(),
+        state,
+        notes: Vec::new(),
+    };
+    let title = |states: &[State]| {
+        let outcomes: Vec<_> = states.iter().map(|s| outcome(*s)).collect();
+        worker::verify_title(&outcomes)
+    };
+    assert!(title(&[State::Done, State::Skipped]).contains("healthy"));
+    assert!(title(&[State::Done, State::Failed]).contains("cannot be restored"));
+}
+
+#[test]
 fn failures_are_shown() {
     let mut h = app();
     h.app.message(worker::Msg::Finished {

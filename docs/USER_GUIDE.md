@@ -104,12 +104,12 @@ No backup tool deserves blind trust. Keep a second copy of anything you cannot l
 | --- | --- | --- |
 | **Files** | They go to the matching folders, even if those are called `Dokumente` or `Descargas`. Only you can change them | Nothing |
 | **Apps** | If the *same* app is on Flathub, it is installed for your user. Otherwise it goes on a checklist, with a replacement if we know a good one | [Flatpak](https://flathub.org/setup) |
-| **Wi-Fi** | Home networks are added with their passwords. Networks you know already are left alone. Company networks with a user name have to be set up by hand | NetworkManager |
+| **Wi-Fi** | Home networks are added with their passwords. Networks you know already are left alone. Company networks with a user name, and old ones with WEP, have to be set up by hand | NetworkManager |
 | **Fonts** | They are copied to `~/.local/share/fonts` | Nothing |
-| **Theme** | GNOME and Plasma get the wallpaper, dark or light mode, and the closest accent color. Cinnamon gets the wallpaper | One of these desktops |
+| **Theme** | GNOME and Plasma get the wallpaper, dark or light mode, and the closest accent color. Cinnamon gets the wallpaper. The report says what your desktop could not take over | One of these desktops |
 | **Default apps** | You get a list of what you used | Nothing |
 
-If something is missing, only that part is skipped. Set it up, then restore again with `--only`, for example `--only winget` for the apps. What is there already is not added twice.
+If something is missing, only that part is skipped. Set it up, then restore again with `--only`, for example `--only winget` for the apps. What is there already is not added twice, and a checklist that you worked on is kept as `.bak`.
 
 The list of matching apps is [a simple text file](../src/modules/linux_apps.tsv). Is one of yours missing? [Tell us](https://github.com/mithun-srinivasan/ditch-windows/issues).
 
@@ -123,7 +123,7 @@ The same backup works if you stay. Reinstall Windows, install ditch-windows, cho
 
 | Type this | To use |
 | --- | --- |
-| `E:` | The folder `ditch-windows-repo` on that drive |
+| `E:` | The folder `ditch-windows-repo` on that drive, on Windows |
 | `D:\Backups\my-pc` | Any folder on Windows |
 | `/run/media/me/USB/ditch-windows-repo` | The same on Linux |
 | `s3:s3.amazonaws.com/bucket/folder` | S3 or compatible storage |
@@ -277,6 +277,7 @@ Logs are in `%APPDATA%\ditch-windows\logs` or `~/.config/ditch-windows/logs`, on
 
 | You see | What to do |
 | --- | --- |
+| `Linux has no drive letters` | Type the folder of the drive instead, such as `/media/me/USB`. Your file manager shows it |
 | `There is no backup here` | Open the drive in your file manager first, so that Linux makes it available |
 | `that passphrase does not open this repository` | Check Caps Lock and the keyboard layout. A lost passphrase cannot be recovered |
 | `there is no backup repository at … yet` | Check that the drive is plugged in and has the same letter as before |

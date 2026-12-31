@@ -7,12 +7,12 @@ use anyhow::{Context, Result};
 
 use super::Demo;
 use crate::config::Config;
-use crate::engine::{BackupInfo, Engine, Event, ModulePreview, OpenBackup, Outcome};
+use crate::engine::{BackupInfo, Engine, Event, ModulePreview, OpenBackup, Outcome, State};
 use crate::lang::n;
 use crate::manifest::Manifest;
 use crate::restic::{self, Restic, ResticError};
 use crate::restore_files::Choice;
-use crate::{demo, paths, proc};
+use crate::{demo, proc};
 
 /// Work the interface can ask for. Each job is answered with one message,
 /// except `Settings`, which needs no answer.
@@ -204,7 +204,7 @@ impl Worker<'_> {
             Job::Verify => {
                 let (id, outcomes) = self.engine()?.verify(None, false)?;
                 Msg::Finished {
-                    title: n("Your backups are healthy"),
+                    title: verify_title(&outcomes),
                     outcomes,
                     hint: format!(
                         "Checked backup {id}. To read back every byte, run ditch-windows verify --read-data"
@@ -225,7 +225,11 @@ impl Worker<'_> {
     }
 }
 
-/// The program's own folder, shown in Help.
-pub fn data_dir() -> PathBuf {
-    paths::app_dir()
+/// The headline after a check. It must not promise more than was found.
+pub fn verify_title(outcomes: &[Outcome]) -> &'static str {
+    if outcomes.iter().any(|o| o.state == State::Failed) {
+        n("Part of your newest backup cannot be restored")
+    } else {
+        n("Your backups are healthy")
+    }
 }

@@ -228,8 +228,8 @@ impl Module for DemoWifi {
         wifi::store(e, id, dir, &secret)
     }
 
-    fn preview(&self, _: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
-        wifi::preview(dir, status)
+    fn preview(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
+        wifi::preview(e, dir, status)
     }
 
     fn restore(&self, e: &Engine, _: &Path, status: &ModuleStatus) -> Result<Restored> {

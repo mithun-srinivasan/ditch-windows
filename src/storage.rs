@@ -12,7 +12,9 @@ use crate::paths;
 /// ```
 /// use ditch_windows::storage::parse;
 ///
-/// assert_eq!(parse("E:").unwrap(), r"E:\ditch-windows-repo");
+/// if cfg!(windows) {
+///     assert_eq!(parse("E:").unwrap(), r"E:\ditch-windows-repo");
+/// }
 /// assert_eq!(parse("s3://bucket/pc").unwrap(), "s3:s3.amazonaws.com/bucket/pc");
 /// ```
 pub fn parse(spec: &str) -> Result<String> {
@@ -65,6 +67,12 @@ fn folder(path: &str) -> Result<String> {
     let path = path.trim();
     if path.is_empty() {
         bail!("the backup folder is empty");
+    }
+    // On Linux, `E:` would become a folder with that name in the current one.
+    if !cfg!(windows) && starts_with_drive(path) {
+        bail!(
+            "Linux has no drive letters; open the drive in your file manager, then type its folder, such as /media/me/USB"
+        );
     }
     // A bare drive means "a folder on that drive", never the drive root.
     if starts_with_drive(path) && path[2..].trim_matches(['\\', '/']).is_empty() {
@@ -151,7 +159,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_locations() {
+    fn parses_drives() {
         for (input, want) in [
             ("E:", "E:\\ditch-windows-repo"),
             ("e:\\", "E:\\ditch-windows-repo"),
@@ -159,6 +167,18 @@ mod tests {
             ("usb:E:\\backups", "E:\\backups"),
             ("\"D:\\My Backups\"", "D:\\My Backups"),
             ("local:D:\\x", "D:\\x"),
+        ] {
+            if cfg!(windows) {
+                assert_eq!(parse(input).unwrap(), want, "{input}");
+            } else {
+                assert!(parse(input).is_err(), "{input} means nothing on Linux");
+            }
+        }
+    }
+
+    #[test]
+    fn parses_locations() {
+        for (input, want) in [
             ("s3://bucket/prefix", "s3:s3.amazonaws.com/bucket/prefix"),
             (
                 "s3:https://minio.test:9000/b/p",

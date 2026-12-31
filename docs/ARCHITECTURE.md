@@ -242,7 +242,7 @@ flowchart LR
 
 ## Putting files in place
 
-Files are never unpacked over your own. They go to a private folder first and lose the old PC's permissions there, because the old account does not exist anymore. Then each file is moved into place:
+Files are never unpacked over your own. They go to a private folder first and lose the old PC's permissions there, because the old account does not exist anymore. A file that restic could not finish is removed there and reported, and the rest of its folder goes on. Then each file is moved into place:
 
 ```mermaid
 flowchart TD
@@ -312,7 +312,7 @@ stateDiagram-v2
 
 ## Stopping and failing
 
-**Stopping.** Ctrl+C, or Esc in the interface, sets one flag. `proc::run` looks at it at least every 100 ms and ends the program it is waiting for. The error `Cancelled` then travels up, and temporary folders delete themselves on the way out. Folders left by a crash or power cut are removed by a later backup, once they are a day old.
+**Stopping.** Ctrl+C, or Esc in the interface, sets one flag. `proc::run` looks at it at least every 100 ms and ends the program it is waiting for. The error `Cancelled` then travels up, and temporary folders delete themselves on the way out. Folders left by a crash or power cut are removed the next time a backup is made or opened: Wi-Fi passwords once they are a day old, and everything else after a week, because a first backup to the cloud can take days.
 
 **Failing.** Functions return `anyhow::Result` with a sentence for people. A typed error exists only where callers act on the difference:
 

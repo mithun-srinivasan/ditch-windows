@@ -14,6 +14,7 @@ use super::{Captured, Module, Restored, flatpak};
 use crate::engine::{Engine, ModulePreview};
 use crate::manifest::ModuleStatus;
 use crate::platform::{self, Program};
+use crate::restore_files::write_checklist;
 use crate::util::{self, count, null_default};
 use crate::{paths, proc};
 
@@ -99,6 +100,18 @@ struct Inventory {
     manual: Vec<App>,
 }
 
+impl Inventory {
+    /// Names of the apps that winget does not manage. Linux has neither Scoop
+    /// nor Chocolatey, so those go on the checklist too.
+    fn others(&self) -> Vec<String> {
+        [&self.manual, &self.scoop, &self.choco]
+            .into_iter()
+            .flatten()
+            .map(|app| app.name.clone())
+            .collect()
+    }
+}
+
 /// The winget command, or an error that says how to get it.
 fn winget() -> Result<Command> {
     let path = proc::which("winget")
@@ -161,7 +174,7 @@ impl Module for Apps {
         let export: Export = util::read_json(&dir.join("apps.json"))?;
         let inventory: Inventory = util::read_json(&dir.join("inventory.json"))?;
         if !cfg!(windows) {
-            return Ok(flatpak::preview(&ids(&export), inventory.manual.len()));
+            return Ok(flatpak::preview(&ids(&export), inventory.others().len()));
         }
         let packages: usize = export.sources.iter().map(|s| s.packages.len()).sum();
         let mut notes = vec![if e.config.pin_app_versions {
@@ -188,14 +201,13 @@ impl Module for Apps {
         if !cfg!(windows) {
             let export: Export = util::read_json(&dir.join("apps.json"))?;
             let inventory: Inventory = util::read_json(&dir.join("inventory.json"))?;
-            let manual: Vec<_> = inventory.manual.into_iter().map(|a| a.name).collect();
-            return flatpak::restore(e, &ids(&export), &manual);
+            return flatpak::restore(e, &ids(&export), &inventory.others());
         }
         let mut result = Restored::default();
         let list = paths::restored_dir().join("apps-to-install-by-hand.md");
         fs::read(dir.join("manual-reinstall.md"))
             .context("read the app checklist")
-            .and_then(|text| util::write_atomic(&list, &text))?;
+            .and_then(|text| write_checklist(&list, &text))?;
         result
             .notes
             .push(format!("Checklist of other apps: {}", list.display()));

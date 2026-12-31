@@ -11,7 +11,7 @@ Only two things matter for getting your PC back: **the repository** and **your p
 | Logs | `%APPDATA%\ditch-windows\logs\` | No | No |
 | Checklists and wallpaper from a restore | `%APPDATA%\ditch-windows\restored\` | No | No |
 | restic, if ditch-windows downloaded it | `%APPDATA%\ditch-windows\bin\` | No | No |
-| Temporary files | `%APPDATA%\ditch-windows\tmp\`, removed after each run | No | No |
+| Temporary files | `%APPDATA%\ditch-windows\tmp\`, removed after each run. Only you can open it | No | No |
 
 On Linux, read `~/.config/ditch-windows` for `%APPDATA%\ditch-windows`. Set `DITCH_WINDOWS_HOME` to use a different folder. Backup records contain app and folder counts, your PC name and your user name. Logs can contain file names and Wi-Fi network names, never passwords.
 

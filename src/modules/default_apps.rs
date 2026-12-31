@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use super::{Captured, Module, Restored};
 use crate::engine::{Engine, ModulePreview};
 use crate::manifest::ModuleStatus;
+use crate::restore_files::write_checklist;
 use crate::util::{self, count};
 use crate::{paths, platform};
 
@@ -88,7 +89,7 @@ impl Module for DefaultApps {
     /// Writes the checklist. It changes no settings.
     fn restore(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
         let path = paths::restored_dir().join("default-apps.md");
-        util::write_atomic(&path, checklist(&load(dir)?).as_bytes())?;
+        write_checklist(&path, checklist(&load(dir)?).as_bytes())?;
         Ok(Restored {
             notes: vec![if cfg!(windows) {
                 format!(
@@ -136,9 +137,12 @@ fn checklist(associations: &[Association]) -> String {
     for a in associations {
         by_program.entry(&a.program).or_default().push(&a.kind);
     }
-    let mut out = String::from(
-        "# Default apps\n\nOpen Settings > Apps > Default apps, pick each app and set these.\n\n",
-    );
+    let mut out = String::from("# Default apps\n\n");
+    out.push_str(if cfg!(windows) {
+        "Open Settings > Apps > Default apps, pick each app and set these.\n\n"
+    } else {
+        "What opened which link or file on Windows.\n\n"
+    });
     for (program, kinds) in by_program {
         let _ = writeln!(out, "- [ ] {program}: {}", kinds.join(", "));
     }

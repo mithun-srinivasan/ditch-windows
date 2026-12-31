@@ -115,9 +115,9 @@ impl Module for Files {
         let mut excludes = e.profile.exclude_globs.clone();
         // Never back up the repository into itself.
         if let Some(repo) = storage::local_path(&e.restic.repo) {
-            excludes.push(repo.to_string_lossy().into_owned());
+            excludes.push(literal(&repo.to_string_lossy()));
         }
-        excludes.push(e.data_dir.to_string_lossy().into_owned());
+        excludes.push(literal(&e.data_dir.to_string_lossy()));
         // Only administrators can read files that other programs have open.
         let vss = platform::is_elevated();
         util::write_json(
@@ -221,7 +221,13 @@ impl Module for Files {
                 .restore(snapshot, &source, stage.path(), &|p| {
                     e.emit(Event::Progress(p));
                 })
-                .and_then(|()| merge_tree(stage.path(), &target, &mut policy));
+                .and_then(|failed| {
+                    // Files that failed are reported; the rest goes in place.
+                    let mut stats = merge_tree(stage.path(), &target, &mut policy)?;
+                    let named = failed.into_iter().map(|line| format!("{root}{line}"));
+                    stats.failed.extend(named);
+                    Ok(stats)
+                });
             // Stopping ends the restore. Any other problem only costs this
             // folder.
             match restored {
@@ -259,6 +265,21 @@ impl Module for Files {
         }
         Ok(result)
     }
+}
+
+/// A restic pattern that matches exactly this path. Without it, the folder
+/// `Backups [old]` would not match itself.
+fn literal(path: &str) -> String {
+    let mut out = String::new();
+    for c in path.chars() {
+        match c {
+            '[' | '*' | '?' => out.extend(['[', c, ']']),
+            // On Windows, this only separates folders.
+            '\\' if !cfg!(windows) => out.push_str(r"\\"),
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// The snapshot that holds the files.

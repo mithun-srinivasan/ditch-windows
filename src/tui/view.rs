@@ -679,7 +679,7 @@ fn help(frame: &mut Frame, area: Rect, app: &App) {
         heading(t("Where things are")),
         Line::raw(tf(
             "Logs and checklists: {}",
-            &[&super::worker::data_dir().display()],
+            &[&paths::app_dir().display()],
         )),
         Line::raw(tf(
             "Guide and source: {}",

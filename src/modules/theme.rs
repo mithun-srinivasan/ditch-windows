@@ -94,12 +94,20 @@ impl Module for ThemeModule {
             copy_file(&source, &target)?;
             target.to_string_lossy().into_owned()
         };
-        platform::apply_theme(&theme)?;
-        Ok(Restored {
-            notes: vec![format!(
-                "Applied {}. Sign out and back in if some colors look old",
+        let left = platform::apply_theme(&theme)?;
+        let mut notes = vec![format!(
+            "Applied {}. Sign out and back in if some colors look old",
+            describe(&theme)
+        )];
+        if !left.is_empty() {
+            notes = vec![format!(
+                "Your desktop could not take over the {}. Set it in your desktop's settings; it was: {}",
+                left.join(" and the "),
                 describe(&theme)
-            )],
+            )];
+        }
+        Ok(Restored {
+            notes,
             ..Default::default()
         })
     }

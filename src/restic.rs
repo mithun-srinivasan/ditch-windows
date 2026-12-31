@@ -1,5 +1,6 @@
 //! Drives the restic executable: finding it, installing it, running it.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -258,13 +259,16 @@ impl Restic {
 
     /// Restores the folder `source` (its original path) from a snapshot so
     /// that its contents land directly in `target`.
+    ///
+    /// Returns one line for each file that failed, starting with its path. Such
+    /// a file is not in `target`, because restic may leave half of it behind.
     pub fn restore(
         &self,
         snapshot: &str,
         source: &str,
         target: &Path,
         progress: OnProgress,
-    ) -> Result<()> {
+    ) -> Result<Vec<String>> {
         // `snapshot:folder` makes restic restore the contents of that folder,
         // not the whole path that leads to it.
         let what = match snapshot_path(source).as_str() {
@@ -286,19 +290,15 @@ impl Restic {
             }
             false
         })?;
+        let mut failed = Vec::new();
         if !out.ok() {
-            // Folder timestamps cannot always be set on Windows. The files
-            // themselves are fine, so that alone is not a failure.
-            let errors = error_messages(&out.stderr);
-            let real: Vec<_> = errors
-                .iter()
-                .filter(|e| !e.contains("timestamp") && !e.contains("There were"))
-                .collect();
-            if errors.is_empty() || !real.is_empty() {
-                if let Some(first) = real.first() {
-                    bail!("could not restore from the backup: {first}");
-                }
-                return self.check(&out, "restore from the backup");
+            let Some(problems) = failed_items(&out.stderr) else {
+                self.check(&out, "restore from the backup")?;
+                bail!("could not restore from the backup");
+            };
+            for (item, problem) in problems {
+                remove_incomplete(target_dir, &item)?;
+                failed.push(util::truncate(&format!("{item}: {problem}"), 400));
             }
         }
         #[cfg(windows)]
@@ -307,7 +307,7 @@ impl Restic {
         if storage::is_windows_path(source) {
             normal_permissions(target_dir)?;
         }
-        Ok(())
+        Ok(failed)
     }
 
     /// The folder a single-folder snapshot was made from.
@@ -423,7 +423,16 @@ fn normal_permissions(dir: &Path) -> Result<()> {
 
 /// The path restic uses inside a snapshot: `C:\Users\me` → `/C/Users/me`.
 pub fn snapshot_path(source: &str) -> String {
-    let path = source.trim_start_matches(r"\\?\").replace('\\', "/");
+    let path = source.trim_start_matches(r"\\?\");
+    // restic keeps `\\server\share` as the name of a single folder.
+    if let Some(rest) = path.strip_prefix(r"\\") {
+        let mut parts = rest.splitn(3, '\\');
+        let mut next = || parts.next().unwrap_or_default();
+        let (server, share, folder) = (next(), next(), next().replace('\\', "/"));
+        let path = format!(r"/\\{server}\{share}/{folder}");
+        return path.trim_end_matches('/').to_string();
+    }
+    let path = path.replace('\\', "/");
     // `C:/Users` becomes `/C/Users`.
     let path = match path.as_bytes() {
         [drive, b':', ..] if drive.is_ascii_alphabetic() => {
@@ -432,6 +441,53 @@ pub fn snapshot_path(source: &str) -> String {
         _ => path,
     };
     path.trim_end_matches('/').to_string()
+}
+
+/// The files that a restore could not bring back, with the reason. `None` when
+/// restic gave up early, so that nothing is known about the rest.
+fn failed_items(stderr: &str) -> Option<BTreeMap<String, String>> {
+    let lines: Vec<Value> = stderr
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
+    // restic's last words after it has tried every file.
+    let finished = lines.iter().any(|v| {
+        v["message"]
+            .as_str()
+            .is_some_and(|m| m.trim_start_matches("Fatal: ").starts_with("There were "))
+    });
+    if !finished {
+        return None;
+    }
+    let mut items = BTreeMap::new();
+    for v in &lines {
+        let Some(problem) = v["error"]["message"].as_str() else {
+            continue;
+        };
+        // Timestamps cannot always be set on Windows. The contents are fine, so
+        // that alone is not a failure.
+        if problem.contains("failed to restore timestamp of") {
+            continue;
+        }
+        items
+            .entry(v["item"].as_str().unwrap_or_default().to_string())
+            .or_insert_with(|| problem.to_string());
+    }
+    Some(items)
+}
+
+/// Deletes what restic left of a file that it could not finish, so that it is
+/// never mistaken for the real one. Folders stay: their other files are fine.
+fn remove_incomplete(dir: &Path, item: &str) -> Result<()> {
+    let rel = item.trim_start_matches(['/', '\\']);
+    if rel.is_empty() {
+        return Ok(());
+    }
+    let path = util::safe_join(dir, rel)?;
+    if path.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
+        fs::remove_file(&path).with_context(|| format!("remove the incomplete {rel}"))?;
+    }
+    Ok(())
 }
 
 /// Reads restic's JSON error stream, falling back to plain lines.
@@ -626,6 +682,34 @@ mod tests {
         assert_eq!(snapshot_path(r"C:\Users\me\Docs"), "/C/Users/me/Docs");
         assert_eq!(snapshot_path(r"D:\"), "/D");
         assert_eq!(snapshot_path("/home/me/"), "/home/me");
+        assert_eq!(
+            snapshot_path(r"\\nas\home\Docs\work"),
+            r"/\\nas\home/Docs/work"
+        );
+        assert_eq!(snapshot_path(r"\\nas\home"), r"/\\nas\home");
+    }
+
+    #[test]
+    fn tells_failed_files_from_harmless_problems() {
+        let error = |item: &str, text: &str| {
+            let item = item.replace('\\', r"\\");
+            format!(
+                r#"{{"message_type":"error","error":{{"message":"{text}"}},"during":"restore","item":"{item}"}}"#
+            )
+        };
+        let end = r#"{"message_type":"exit_error","code":1,"message":"Fatal: There were 3 errors"}"#;
+        let text = [
+            error("/sub", "failed to restore timestamp of '/x/sub': denied"),
+            error("/timestamp.txt", "open /x/timestamp.txt: file name too long"),
+            error("/timestamp.txt", "a second problem with the same file"),
+            end.to_string(),
+        ]
+        .join("\n");
+        let failed = failed_items(&text).unwrap();
+        assert_eq!(failed.len(), 1, "{failed:?}");
+        assert!(failed["/timestamp.txt"].contains("too long"));
+        // Without the last line, nobody knows what else is missing.
+        assert!(failed_items(&error("/a", "connection lost")).is_none());
     }
 
     #[cfg(unix)]

@@ -65,8 +65,8 @@ impl Module for Wifi {
     }
 
     /// Same as the shared [`preview`].
-    fn preview(&self, _: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
-        preview(dir, status)
+    fn preview(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
+        preview(e, dir, status)
     }
 
     /// Adds each network back with `netsh`. For everyone when run as
@@ -158,11 +158,14 @@ pub fn store(e: &Engine, id: &str, dir: &Path, secret: &SecretDir) -> Result<Cap
     Ok(captured)
 }
 
-/// Counts the networks and checks that their snapshot is recorded.
-pub fn preview(dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
+/// Counts the networks and checks that their snapshot is still there.
+pub fn preview(e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
     let saved: Saved = util::read_json(&dir.join("wifi.json"))?;
-    if !saved.profiles.is_empty() && status.snapshots.is_empty() {
-        bail!("the saved networks are missing from this backup");
+    let missing = "the saved networks are missing from this backup";
+    match status.snapshots.first() {
+        Some(id) => drop(e.restic.source_of(id).context(missing)?),
+        None if saved.profiles.is_empty() => {}
+        None => bail!(missing),
     }
     Ok(ModulePreview {
         details: count(saved.profiles.len(), "network"),
@@ -177,7 +180,10 @@ pub fn fetch(e: &Engine, status: &ModuleStatus) -> Result<Option<(SecretDir, Vec
     };
     let secret = SecretDir::new(e)?;
     let source = e.restic.source_of(id)?;
-    e.restic.restore(id, &source, secret.path(), &|_| {})?;
+    let failed = e.restic.restore(id, &source, secret.path(), &|_| {})?;
+    if let Some(problem) = failed.first() {
+        bail!("could not read every network: {problem}");
+    }
     let files = profiles_in(secret.path());
     if files.is_empty() {
         bail!("the backup contains no network files");
@@ -188,10 +194,16 @@ pub fn fetch(e: &Engine, status: &ModuleStatus) -> Result<Option<(SecretDir, Vec
 /// What Linux needs to know about a network.
 #[derive(Debug, Default, PartialEq)]
 struct Network {
+    /// Windows' name for the saved network, which is nearly always the same.
+    name: String,
     /// The name that the network sends out.
     ssid: String,
     /// Windows' name for the kind of security, such as `WPA2PSK`.
     security: String,
+    /// How data is encrypted, such as `AES`. `WEP` hides behind `open` security.
+    encryption: String,
+    /// True when the password only works on the old PC.
+    tied: bool,
     /// The password. `None` when it is missing or tied to the old PC.
     key: Option<String>,
     /// True when the network does not announce itself.
@@ -208,19 +220,23 @@ fn read_network(path: &Path) -> Result<Network> {
             .and_then(|n| n.text())
             .map(|t| t.to_string())
     };
+    // The first of these is Windows' own name for it.
+    let name = find("name").context("no name")?;
     // The profile has a name of its own; the network's is inside <SSID>.
     let ssid = doc
         .descendants()
         .find(|n| n.tag_name().name() == "SSID")
         .and_then(|n| n.children().find(|c| c.tag_name().name() == "name"))
         .and_then(|n| n.text())
-        .map(String::from)
-        .or_else(|| find("name"))
-        .context("no name")?;
+        .map_or_else(|| name.clone(), String::from);
+    let tied = find("protected").as_deref().map(str::trim) == Some("true");
     Ok(Network {
+        name: name.trim().to_string(),
         ssid,
         security: find("authentication").unwrap_or_default(),
-        key: find("keyMaterial").filter(|_| find("protected").as_deref() != Some("true")),
+        encryption: find("encryption").unwrap_or_default(),
+        tied,
+        key: find("keyMaterial").filter(|_| !tied),
         hidden: find("nonBroadcast").as_deref() == Some("true"),
     })
 }
@@ -228,6 +244,8 @@ fn read_network(path: &Path) -> Result<Network> {
 /// The `nmcli` arguments that add a network, or why it has to be added by hand.
 fn nmcli_args(n: &Network) -> Result<Vec<String>> {
     let kind = match n.security.as_str() {
+        // An old kind of password that `nmcli` would silently leave out.
+        "open" if n.encryption == "WEP" => bail!("WEP security has to be set up by hand"),
         "open" => None,
         "WPAPSK" | "WPA2PSK" => Some("wpa-psk"),
         "WPA3SAE" => Some("sae"),
@@ -300,25 +318,13 @@ fn profiles_in(dir: &Path) -> Vec<PathBuf> {
 
 /// Returns the network name and whether its password is usable elsewhere.
 fn read_profile(path: &Path) -> (String, bool) {
-    parse_profile(path).unwrap_or_else(|_| {
-        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-        (stem.into_owned(), true)
-    })
-}
-
-/// Reads the name, and whether the password is tied to the old PC.
-fn parse_profile(path: &Path) -> Result<(String, bool)> {
-    let text = fs::read_to_string(path)?;
-    let doc = roxmltree::Document::parse(text.trim_start_matches('\u{feff}'))?;
-    // The first element with this name, whatever its namespace.
-    let find = |tag: &str| {
-        doc.descendants()
-            .find(|n| n.tag_name().name() == tag)
-            .and_then(|n| n.text())
-            .map(str::trim)
-    };
-    let name = find("name").context("no name")?.to_string();
-    Ok((name, find("protected") != Some("true")))
+    match read_network(path) {
+        Ok(n) => (n.name, !n.tied),
+        Err(_) => {
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            (stem.into_owned(), true)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -339,9 +345,14 @@ mod tests {
             ssid: "x".into(),
             security: security.into(),
             key: key.map(String::from),
-            hidden: false,
+            ..Default::default()
         };
         assert!(nmcli_args(&with("open", None)).is_ok());
+        let wep = Network {
+            encryption: "WEP".into(),
+            ..with("open", Some("12345"))
+        };
+        assert!(nmcli_args(&wep).is_err(), "it would lose its password");
         assert!(nmcli_args(&with("WPA2PSK", None)).is_err());
         assert!(nmcli_args(&with("WPA2", None)).is_err(), "company network");
     }

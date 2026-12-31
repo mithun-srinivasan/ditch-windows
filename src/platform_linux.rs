@@ -94,8 +94,14 @@ pub fn read_theme() -> Result<Theme> {
     bail!("the theme can only be saved on Windows")
 }
 
-/// Sets the wallpaper, dark or light mode and the accent color.
-pub fn apply_theme(theme: &Theme) -> Result<()> {
+/// Sets the wallpaper, dark or light mode and the accent color. Returns what
+/// this desktop, or its version, could not take over.
+pub fn apply_theme(theme: &Theme) -> Result<Vec<&'static str>> {
+    /// How the two settings that not every desktop has are called.
+    const MODE: &str = "dark or light mode";
+    /// See above.
+    const ACCENT: &str = "accent color";
+    let mut left = Vec::new();
     let desktop = std::env::var("XDG_CURRENT_DESKTOP")
         .unwrap_or_default()
         .to_lowercase();
@@ -104,26 +110,35 @@ pub fn apply_theme(theme: &Theme) -> Result<()> {
     if is(&["kde"]) {
         if let Some(light) = light {
             let scheme = if light { "BreezeLight" } else { "BreezeDark" };
-            run("plasma-apply-colorscheme", &[scheme])?;
+            if run("plasma-apply-colorscheme", &[scheme]).is_err() {
+                left.push(MODE);
+            }
         }
         if let Some(accent) = theme.accent_hex() {
             // Plasma before 5.25 has no accent color.
-            let _ = run("plasma-apply-colorscheme", &["--accent-color", &accent]);
+            if run("plasma-apply-colorscheme", &["--accent-color", &accent]).is_err() {
+                left.push(ACCENT);
+            }
         }
         if !theme.wallpaper.is_empty() {
             run("plasma-apply-wallpaperimage", &[&theme.wallpaper])?;
         }
-        return Ok(());
+        return Ok(left);
     }
     if is(&["gnome", "unity", "budgie"]) {
         let interface = "org.gnome.desktop.interface";
         if let Some(light) = light {
             let scheme = if light { "default" } else { "prefer-dark" };
-            run("gsettings", &["set", interface, "color-scheme", scheme])?;
+            // GNOME before 42 has no such setting.
+            if run("gsettings", &["set", interface, "color-scheme", scheme]).is_err() {
+                left.push(MODE);
+            }
         }
         if let Some(name) = theme.accent_hex().as_deref().and_then(nearest_accent) {
             // GNOME before 47 has no accent color.
-            let _ = run("gsettings", &["set", interface, "accent-color", name]);
+            if run("gsettings", &["set", interface, "accent-color", name]).is_err() {
+                left.push(ACCENT);
+            }
         }
         if !theme.wallpaper.is_empty() {
             let uri = file_uri(&theme.wallpaper);
@@ -132,7 +147,7 @@ pub fn apply_theme(theme: &Theme) -> Result<()> {
             // GNOME before 42 has no separate picture for dark mode.
             let _ = run("gsettings", &["set", background, "picture-uri-dark", &uri]);
         }
-        return Ok(());
+        return Ok(left);
     }
     if is(&["cinnamon"]) {
         if !theme.wallpaper.is_empty() {
@@ -140,7 +155,10 @@ pub fn apply_theme(theme: &Theme) -> Result<()> {
             let background = "org.cinnamon.desktop.background";
             run("gsettings", &["set", background, "picture-uri", &uri])?;
         }
-        return Ok(());
+        // Its modes and accents are themes, which differ between versions.
+        left.extend(light.map(|_| MODE));
+        left.extend(theme.accent_hex().map(|_| ACCENT));
+        return Ok(left);
     }
     if theme.wallpaper.is_empty() {
         bail!("only GNOME, KDE Plasma and Cinnamon can be set up automatically");

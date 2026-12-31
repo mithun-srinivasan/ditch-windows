@@ -413,7 +413,9 @@ mod imp {
     }
 
     /// Writes the saved values. Every failure is reported, not swallowed.
-    pub fn apply_theme(theme: &Theme) -> Result<()> {
+    ///
+    /// Returns what could not be set, which is nothing on Windows.
+    pub fn apply_theme(theme: &Theme) -> Result<Vec<&'static str>> {
         let create = |path: &str| -> Result<RegKey> {
             Ok(hkcu()
                 .create_subkey(path)
@@ -495,7 +497,7 @@ mod imp {
         }
         // Without this, open windows keep the old colors.
         broadcast(WM_SETTINGCHANGE, Some("ImmersiveColorSet"));
-        Ok(())
+        Ok(Vec::new())
     }
 
     /// Your current default apps as (link type or extension, program id).
