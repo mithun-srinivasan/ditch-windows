@@ -587,7 +587,7 @@ mod tests {
         let cli = Cli::command();
         cli.clone().debug_assert();
         let about = |c: &clap::Command| c.get_about().map(ToString::to_string).unwrap_or_default();
-        assert_eq!(about(&cli), "Pack up Windows. Put it back");
+        assert_eq!(about(&cli), env!("CARGO_PKG_DESCRIPTION"));
         let backup = cli.find_subcommand("backup").unwrap();
         assert_eq!(about(backup), "Back up this PC");
         let config = cli.find_subcommand("config").unwrap();

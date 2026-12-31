@@ -136,7 +136,7 @@ One backup is one to three restic snapshots that share a tag. Large and secret d
 
 ```mermaid
 flowchart LR
-    subgraph backup ["backup=20261230T181500Z-a1b2c3"]
+    subgraph backup [One backup]
         meta["<b>kind=metadata</b><br>manifest.json<br>modules/winget/…<br>modules/fonts/…<br>modules/theme/…"]
         files["<b>kind=files</b><br>your folders"]
         wifi["<b>kind=wifi</b><br>networks and passwords"]
@@ -310,11 +310,11 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    subgraph trusted [Your PC, while the program runs]
+    subgraph trusted [While running]
         pass["Passphrase<br>in memory only"]
         tmp["Wi-Fi passwords<br>private folder, zeroed after use"]
     end
-    subgraph disk [Your PC, on disk]
+    subgraph disk [On disk]
         plain["Config, logs, records<br>no passwords"]
     end
     subgraph outside [Outside]
