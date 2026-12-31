@@ -14,21 +14,34 @@ use crate::storage;
 use crate::util::{count, human_bytes, truncate};
 
 // From rust-lang.org.
+/// Title bar, cursor and progress.
 const YELLOW: Color = Color::Rgb(255, 200, 50);
+/// Background.
 pub(super) const PURPLE: Color = Color::Rgb(46, 36, 89);
 // From rustfoundation.org.
+/// Border of questions that change something.
 const RUST: Color = Color::Rgb(211, 69, 22);
+/// Background of pop-ups and of the empty part of the progress bar.
 const NAVY: Color = Color::Rgb(30, 38, 80);
+/// Things that can be switched or typed.
 const SKY: Color = Color::Rgb(149, 189, 220);
 // Rust's green and orange, lightened until they are readable on purple.
+/// Success.
 const GOOD: Color = Color::Rgb(111, 211, 191);
+/// Failure.
 const BAD: Color = Color::Rgb(255, 154, 117);
+/// Needs attention.
 const WARN: Color = YELLOW;
+/// Secondary text.
 const QUIET: Color = Color::Rgb(185, 180, 214);
+/// Normal text.
 const TEXT: Color = Color::Rgb(255, 255, 255);
 
+/// Widest the content gets, because long lines are hard to read.
 const WIDTH: u16 = 92;
 
+/// Draws the whole screen: title bar, current screen, key hints, and a pop-up
+/// on top if there is one.
 pub fn draw(frame: &mut Frame, app: &App) {
     let full = frame.area();
     // Our own background, so the colors work in light and dark terminals.
@@ -70,6 +83,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     }
 }
 
+/// The title, and where the backups are.
 fn header(frame: &mut Frame, area: Rect, app: &App) {
     let mut title = vec![Span::styled(
         "ditch-windows",
@@ -84,6 +98,7 @@ fn header(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(Paragraph::new(Line::from(title)), area);
 }
 
+/// The key hints at the bottom.
 fn keys(app: &App) -> &'static str {
     match app.screen {
         Screen::Location | Screen::Passphrase { .. } => {
@@ -100,14 +115,17 @@ fn keys(app: &App) -> &'static str {
     }
 }
 
+/// A bold line.
 fn heading(text: &str) -> Line<'static> {
     Line::styled(text.to_string(), Style::new().add_modifier(Modifier::BOLD))
 }
 
+/// A line of secondary text.
 fn quiet(text: impl Into<String>) -> Line<'static> {
     Line::styled(text.into(), Style::new().fg(QUIET))
 }
 
+/// Lines of text, wrapped to fit.
 fn text(frame: &mut Frame, area: Rect, lines: Vec<Line<'static>>) {
     frame.render_widget(
         Paragraph::new(Text::from(lines)).wrap(Wrap { trim: false }),
@@ -115,6 +133,7 @@ fn text(frame: &mut Frame, area: Rect, lines: Vec<Line<'static>>) {
     );
 }
 
+/// The current error, or an empty line so that nothing jumps.
 fn error_line(app: &App) -> Line<'static> {
     match &app.error {
         Some(e) => Line::styled(e.clone(), Style::new().fg(BAD)),
@@ -122,6 +141,7 @@ fn error_line(app: &App) -> Line<'static> {
     }
 }
 
+/// A text field with the cursor at its end.
 fn field(frame: &mut Frame, area: Rect, value: &str) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
@@ -137,6 +157,7 @@ fn field(frame: &mut Frame, area: Rect, value: &str) {
     frame.set_cursor_position((cursor.min(inner.right().saturating_sub(1)), inner.y));
 }
 
+/// An introduction, a text field, and room for an error.
 fn form(frame: &mut Frame, area: Rect, app: &App, intro: Vec<Line<'static>>, value: &str) {
     let [top, input, bottom] = Layout::vertical([
         Constraint::Length(intro.len() as u16 + 1),
@@ -149,6 +170,7 @@ fn form(frame: &mut Frame, area: Rect, app: &App, intro: Vec<Line<'static>>, val
     text(frame, bottom, vec![error_line(app)]);
 }
 
+/// Asks where backups should go.
 fn location(frame: &mut Frame, area: Rect, app: &App) {
     let intro = vec![
         heading("Where should your backups go?"),
@@ -162,6 +184,7 @@ fn location(frame: &mut Frame, area: Rect, app: &App) {
     form(frame, area, app, intro, &app.input);
 }
 
+/// Asks for a passphrase: an existing one, a new one, or the new one again.
 fn passphrase(frame: &mut Frame, area: Rect, app: &App, again: bool, new: bool) {
     let place = truncate(&storage::redact(&app.config.repo_url), 70);
     let intro = match (new, again) {
@@ -212,6 +235,7 @@ fn row(selected: bool, spans: Vec<Span<'static>>) -> Line<'static> {
     }
 }
 
+/// The main menu, with the date of the last backup.
 fn home(frame: &mut Frame, area: Rect, app: &App) {
     let mut lines = vec![match app.backups.first() {
         Some(b) => Line::from(vec![
@@ -237,6 +261,7 @@ fn home(frame: &mut Frame, area: Rect, app: &App) {
     text(frame, area, lines);
 }
 
+/// A box that is ticked or not.
 fn checkbox(on: bool) -> Span<'static> {
     if on {
         Span::styled("[x] ", Style::new().fg(SKY))
@@ -251,6 +276,7 @@ fn scrolled(frame: &mut Frame, area: Rect, lines: Vec<Line<'static>>, focus: usi
     frame.render_widget(Paragraph::new(Text::from(lines)).scroll((offset, 0)), area);
 }
 
+/// Chooses what to back up.
 fn pick_backup(frame: &mut Frame, area: Rect, app: &App) {
     let mut lines = vec![heading("What should be saved?"), Line::default()];
     for (i, p) in app.picks.iter().enumerate() {
@@ -277,6 +303,7 @@ fn pick_backup(frame: &mut Frame, area: Rect, app: &App) {
     scrolled(frame, area, lines, app.cursor + 2);
 }
 
+/// Chooses which backup to look at.
 fn backups(frame: &mut Frame, area: Rect, app: &App) {
     let mut lines = vec![heading("Choose a backup to preview"), Line::default()];
     if app.backups.is_empty() {
@@ -297,6 +324,7 @@ fn backups(frame: &mut Frame, area: Rect, app: &App) {
     scrolled(frame, area, lines, app.cursor + 2);
 }
 
+/// The preview, and the choice of what to restore.
 fn restore(frame: &mut Frame, area: Rect, app: &App) {
     let mut lines = Vec::new();
     if let Some(m) = &app.manifest {
@@ -348,6 +376,7 @@ fn restore(frame: &mut Frame, area: Rect, app: &App) {
     scrolled(frame, area, lines, focus);
 }
 
+/// The symbol in front of a module: how it went, or that it is running.
 fn mark(state: Option<State>, current: bool) -> Span<'static> {
     let (symbol, color) = match state {
         Some(State::Done) => ("✓ ", GOOD),
@@ -360,6 +389,7 @@ fn mark(state: Option<State>, current: bool) -> Span<'static> {
     Span::styled(symbol, Style::new().fg(color))
 }
 
+/// Work in progress: the steps, a progress bar and the latest messages.
 fn busy(frame: &mut Frame, area: Rect, app: &App) {
     let work = &app.work;
     let [top, bar, log] = Layout::vertical([
@@ -407,6 +437,7 @@ fn busy(frame: &mut Frame, area: Rect, app: &App) {
     text(frame, log, lines);
 }
 
+/// The result of a job, one line for each module.
 fn report(frame: &mut Frame, area: Rect, app: &App) {
     let r = &app.report;
     let color = if r.good { GOOD } else { WARN };
@@ -434,6 +465,7 @@ fn report(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(paragraph.scroll((app.cursor.min(500) as u16, 0)), area);
 }
 
+/// The settings and their current values.
 fn settings(frame: &mut Frame, area: Rect, app: &App) {
     let yes = |b: bool| if b { "yes" } else { "no" }.to_string();
     let rows = [
@@ -473,6 +505,7 @@ fn settings(frame: &mut Frame, area: Rect, app: &App) {
     text(frame, area, lines);
 }
 
+/// A short guide.
 fn help(frame: &mut Frame, area: Rect, app: &App) {
     let lines = vec![
         heading("Moving to a fresh Windows"),
@@ -502,6 +535,7 @@ fn help(frame: &mut Frame, area: Rect, app: &App) {
     );
 }
 
+/// A question in a box in the middle of the screen.
 fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
     let (lines, color) = match popup {
         Popup::Confirm { text, .. } => (
@@ -533,6 +567,7 @@ fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
             WARN,
         ),
     };
+    // Make the box as tall as its text needs once it is wrapped.
     let width = area.width.saturating_sub(8).clamp(20, 70);
     let inner = usize::from(width.saturating_sub(6)).max(1);
     let wrapped: usize = lines.iter().map(|l| l.width() / inner + 1).sum();

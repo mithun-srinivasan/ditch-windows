@@ -20,7 +20,9 @@ pub const MODULE_NAMES: [&str; 6] = ["winget", "default-apps", "wifi", "fonts", 
 /// What a module saved.
 #[derive(Debug, Default)]
 pub struct Captured {
+    /// How many things were saved.
     pub items: usize,
+    /// One line for people, such as `12 fonts`.
     pub details: String,
     /// Things you asked for that were not fully saved.
     pub warnings: Vec<String>,
@@ -28,13 +30,22 @@ pub struct Captured {
     pub snapshots: Vec<String>,
 }
 
+/// What a module did during a restore.
 #[derive(Debug, Default)]
 pub struct Restored {
+    /// What to tell the user.
     pub notes: Vec<String>,
+    /// Things that were selected but not restored.
     pub warnings: Vec<String>,
 }
 
+/// One thing that can be packed up and put back.
+///
+/// The engine calls `backup` when saving, `preview` before every restore and
+/// during `verify`, and `restore` only after the user agreed. To add a module,
+/// see `docs/DEVELOPMENT.md`.
 pub trait Module: Send {
+    /// The name stored in configs and backups. It must never change.
     fn name(&self) -> &'static str;
     /// Writes non-secret data into `dir`. Large or secret data goes straight
     /// into the encrypted repository instead.
@@ -42,9 +53,11 @@ pub trait Module: Send {
     /// Reads the saved data back and describes a restore. Must not write, and
     /// must fail when the saved data is unusable, because `verify` relies on it.
     fn preview(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview>;
+    /// Puts the saved data back on this PC.
     fn restore(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<Restored>;
 }
 
+/// Every module of the real program, in the order they run.
 pub fn all() -> Vec<Box<dyn Module>> {
     vec![
         Box::new(apps::Apps),

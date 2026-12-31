@@ -17,91 +17,132 @@ use crate::restic::{BackupOptions, Progress, Restic, TOOL_TAG};
 use crate::restore_files::{Choice, Policy};
 use crate::{paths, platform, proc, storage, util};
 
+/// What the engine reports while it works. The command line prints these and
+/// the full-screen interface draws them.
 #[derive(Debug, Clone)]
 pub enum Event {
     /// A module started.
     Started(String),
     /// A module ended.
     Finished(String, State),
+    /// A line for the log and for people.
     Message(String),
+    /// How far the current files have come.
     Progress(Progress),
 }
 
+/// How one module ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
+    /// Everything worked.
     Done,
+    /// It worked, but something was left out.
     Warning,
+    /// There was nothing to do.
     Skipped,
+    /// It did not work.
     Failed,
 }
 
 /// The outcome of restoring or checking one module.
 #[derive(Debug, Clone)]
 pub struct Outcome {
+    /// The module's name.
     pub module: String,
+    /// How it ended.
     pub state: State,
+    /// What to tell the user, one sentence each.
     pub notes: Vec<String>,
 }
 
+/// One line in the list of backups.
 #[derive(Debug, Clone)]
 pub struct BackupInfo {
+    /// See [`crate::paths::new_backup_id`].
     pub id: String,
+    /// When it was made, in local time.
     pub time: DateTime<Local>,
+    /// The PC it was made on.
     pub hostname: String,
 }
 
+/// What restoring one module would do.
 #[derive(Debug, Clone, Default)]
 pub struct ModulePreview {
+    /// The module's name. Filled in by the engine.
     pub name: String,
     /// Why this module cannot be restored, if it cannot.
     pub unavailable: Option<String>,
+    /// One line that sums it up, such as `12 fonts`.
     pub details: String,
+    /// Files in the backup, for modules that restore files.
     pub files: u64,
+    /// Total size of those files.
     pub bytes: u64,
     /// Files already present at the destination.
     pub existing: u64,
+    /// Extra lines worth knowing before saying yes.
     pub notes: Vec<String>,
 }
 
 /// A backup whose metadata has been restored to a private folder and checked.
 pub struct OpenBackup {
+    /// The verified record of the backup.
     pub manifest: Manifest,
+    /// Holds the unpacked metadata and deletes it when dropped.
     stage: TempDir,
 }
 
 impl OpenBackup {
+    /// The folder with one module's metadata.
     pub fn module_dir(&self, name: &str) -> PathBuf {
         self.stage.path().join("modules").join(name)
     }
 }
 
+/// Receives events. It must be `Send`, because the full-screen interface runs
+/// the engine on another thread.
 pub type Sink = Box<dyn Fn(Event) + Send>;
+/// Asks a person about one file that differs.
 pub type Ask = Box<dyn Fn(&Path) -> Choice + Send>;
 
+/// Runs backups and restores. Everything it needs is passed in, so the demo and
+/// the tests use the same code as the real program, only with other folders and
+/// modules.
 pub struct Engine {
+    /// The open repository.
     pub restic: Restic,
+    /// The user's settings.
     pub config: Config,
+    /// Which folders and modules to save.
     pub profile: Profile,
+    /// The home folder that saved folders are relative to.
     pub home: PathBuf,
     /// False in the demo: never look at the real user's folders or registry.
     pub real_home: bool,
+    /// The modules, in the order they run.
     pub modules: Vec<Box<dyn Module>>,
+    /// Where events go.
     pub sink: Sink,
+    /// Set when someone is there to answer. Without it, existing files win.
     pub ask: Option<Ask>,
     /// Root for ditch-windows' own files.
     pub data_dir: PathBuf,
 }
 
 impl Engine {
+    /// Reports a line of text.
     pub fn say(&self, text: impl Into<String>) {
         self.emit(Event::Message(text.into()));
     }
 
+    /// Writes an event to the log and passes it on.
     pub fn emit(&self, event: Event) {
         self.log(&event);
         (self.sink)(event);
     }
 
+    /// The rules for existing files, for one restore.
     pub fn policy(&self) -> Policy<'_> {
         Policy {
             mode: self.config.conflict_mode,
@@ -141,6 +182,7 @@ impl Engine {
 
     /// Removes leftovers from a run that was killed or lost power.
     pub fn sweep_temp(&self) {
+        /// Younger folders may belong to a copy that is still running.
         const DAY: Duration = Duration::from_secs(24 * 60 * 60);
         let Ok(entries) = fs::read_dir(self.data_dir.join("tmp")) else {
             return;
@@ -158,6 +200,8 @@ impl Engine {
         }
     }
 
+    /// The labels for a snapshot. All snapshots of a backup share the `backup`
+    /// tag; `kind` tells them apart.
     pub fn tags(&self, id: &str, kind: &str) -> Vec<String> {
         vec![
             format!("backup={id}"),
@@ -166,6 +210,7 @@ impl Engine {
         ]
     }
 
+    /// Finds a module by name.
     fn module(&self, name: &str) -> Option<&dyn Module> {
         self.modules
             .iter()
@@ -175,6 +220,12 @@ impl Engine {
 
     // ---- Backup ------------------------------------------------------------
 
+    /// Makes one backup and returns its record.
+    ///
+    /// A module that fails does not stop the others. It is recorded as failed
+    /// and the backup is marked partial. The backup only exists once the
+    /// metadata snapshot at the end is saved, so stopping early never leaves a
+    /// half-finished backup in the list.
     pub fn backup(&self, enabled: &[String]) -> Result<Manifest> {
         if enabled.is_empty() {
             bail!("choose at least one thing to back up");
@@ -182,6 +233,7 @@ impl Engine {
         if let Some(bad) = enabled.iter().find(|n| self.module(n).is_none()) {
             bail!("unknown module \"{bad}\"");
         }
+        // Prepare: tidy up, and create the repository on first use.
         self.sweep_temp();
         if !self.restic.exists()? {
             self.restic.init()?;
@@ -207,6 +259,7 @@ impl Engine {
             snapshot_ids: Vec::new(),
             partial: false,
         };
+        // Everything below is written to a private folder first.
         let stage = self.temp_dir("backup")?;
 
         for module in self
@@ -217,6 +270,7 @@ impl Engine {
             proc::check_cancelled()?;
             let name = module.name();
             self.emit(Event::Started(name.into()));
+            // Give the module a folder of its own to write in.
             let dir = stage.path().join("modules").join(name);
             fs::create_dir_all(&dir)?;
             let started = Instant::now();
@@ -224,10 +278,12 @@ impl Engine {
                 name: name.into(),
                 ..Default::default()
             };
+            // Hash its files right away, so that later damage is noticed.
             let result = module.backup(self, &id, &dir).and_then(|captured| {
                 let hashes = util::hash_dir(&dir)?;
                 Ok((captured, hashes))
             });
+            // Turn the result into a manifest entry.
             let state = match result {
                 Ok((captured, hashes)) => {
                     status.success = true;
@@ -270,6 +326,7 @@ impl Engine {
             bail!("nothing could be backed up, so no backup was saved");
         }
 
+        // Finish the record and store it. This is what makes the backup exist.
         manifest.completed_utc = Utc::now();
         manifest.duration_ms = clock.elapsed().as_millis() as u64;
         util::write_json(&stage.path().join("manifest.json"), &manifest)?;
@@ -304,6 +361,7 @@ impl Engine {
 
     // ---- Reading backups ---------------------------------------------------
 
+    /// All backups in the repository, newest first.
     pub fn list(&self) -> Result<Vec<BackupInfo>> {
         Ok(self
             .restic
@@ -321,6 +379,8 @@ impl Engine {
 
     /// Opens a backup by id, unique id prefix, or the newest when `None`.
     pub fn open(&self, id: Option<&str>) -> Result<OpenBackup> {
+        // Find the metadata snapshot: the newest, an exact id, or a unique
+        // start.
         let snaps = self.restic.snapshots(&["kind=metadata", TOOL_TAG])?;
         if snaps.is_empty() {
             bail!("this repository has no ditch-windows backups yet");
@@ -342,6 +402,7 @@ impl Engine {
                 }
             }
         };
+        // Unpack it, then trust nothing until every hash matches.
         let source = snap
             .paths
             .first()
@@ -392,6 +453,8 @@ impl Engine {
             .collect()
     }
 
+    /// Restores the selected modules. As with a backup, one failure does not
+    /// stop the rest.
     pub fn restore(&self, backup: &OpenBackup, selected: &[String]) -> Result<Vec<Outcome>> {
         for name in selected {
             if !backup.manifest.modules.contains_key(name) {
@@ -481,16 +544,19 @@ pub fn wipe(dir: &Path) {
 pub struct SecretDir(TempDir);
 
 impl SecretDir {
+    /// Creates the folder under the program's own data folder.
     pub fn new(engine: &Engine) -> Result<Self> {
         Ok(Self(engine.temp_dir("secret")?))
     }
 
+    /// Where to put the secrets.
     pub fn path(&self) -> &Path {
         self.0.path()
     }
 }
 
 impl Drop for SecretDir {
+    /// Zeroes the files. `TempDir` then deletes them.
     fn drop(&mut self) {
         wipe(self.0.path());
     }

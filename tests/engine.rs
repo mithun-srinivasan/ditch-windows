@@ -9,15 +9,18 @@ use ditch_windows::engine::{Engine, State};
 use ditch_windows::restic::{self, Restic, ResticError};
 use ditch_windows::{demo, modules};
 
+/// The demo engine, using the restic installed on this machine.
 fn engine(base: &Path) -> Engine {
     let binary = restic::find("").expect("restic is needed for these tests");
     demo::engine(base, binary, Box::new(|_| {})).unwrap()
 }
 
+/// Every module of the demo.
 fn all() -> Vec<String> {
     demo::MODULES.map(String::from).to_vec()
 }
 
+/// Contents of a file in the made-up home folder.
 fn read(e: &Engine, rel: &str) -> String {
     fs::read_to_string(e.home.join(rel)).unwrap()
 }

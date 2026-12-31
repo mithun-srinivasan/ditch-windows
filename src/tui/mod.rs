@@ -22,8 +22,11 @@ use crate::restic::{Progress, Restic};
 use crate::restore_files::Choice;
 use crate::{demo, modules, paths, proc, storage};
 
+/// What the demo needs to start.
 pub struct Demo {
+    /// The folder that everything is created in.
     pub base: PathBuf,
+    /// The restic program.
     pub binary: PathBuf,
 }
 
@@ -42,6 +45,8 @@ pub fn make_engine(config: Config, profile: Profile, restic: Restic, sink: Sink)
     }
 }
 
+/// The passphrase from `RESTIC_PASSWORD` or `RESTIC_PASSWORD_FILE`, the same
+/// variables that restic uses.
 pub fn passphrase_from_env() -> Result<Option<String>> {
     if let Some(value) = std::env::var("RESTIC_PASSWORD")
         .ok()
@@ -57,85 +62,141 @@ pub fn passphrase_from_env() -> Result<Option<String>> {
     Ok(Some(text.trim_end_matches(['\r', '\n']).to_string()))
 }
 
+/// The screen being shown. `docs/ARCHITECTURE.md` has a map of how they lead to
+/// each other.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
     /// Choosing where backups go.
     Location,
+    /// Typing the passphrase.
     Passphrase {
         /// The first entry, while a new passphrase is typed again.
         first: Option<String>,
+        /// True when it is for a repository that does not exist yet.
         new: bool,
     },
+    /// The main menu.
     Home,
+    /// Choosing what to back up.
     PickBackup,
+    /// Choosing which backup to restore.
     Backups,
+    /// Looking at a preview and choosing what to restore.
     Restore,
+    /// Waiting for a job.
     Busy,
+    /// Reading the result of a job.
     Report,
+    /// Changing settings.
     Settings,
+    /// Reading the help.
     Help,
 }
 
+/// An item that can be ticked.
 #[derive(Debug, Clone, Default)]
 pub struct Pick {
+    /// The module's name.
     pub name: String,
+    /// Whether it is ticked.
     pub on: bool,
 }
 
+/// What the busy screen shows.
 #[derive(Debug, Default)]
 pub struct Work {
+    /// What is being done.
     pub title: String,
+    /// Modules and how they ended. `None` means not yet.
     pub steps: Vec<(String, Option<State>)>,
+    /// The module that is running.
     pub current: Option<String>,
+    /// The latest messages, oldest first.
     pub log: VecDeque<String>,
+    /// How far the current files have come.
     pub progress: Option<Progress>,
+    /// True once the user asked to stop.
     pub stopping: bool,
 }
 
+/// What the report screen shows.
 #[derive(Debug, Clone, Default)]
 pub struct Report {
+    /// The headline.
     pub title: String,
+    /// Whether everything worked. Decides the color of the headline.
     pub good: bool,
+    /// Outcome, module name and text.
     pub lines: Vec<(Option<State>, String, String)>,
+    /// A closing line.
     pub hint: String,
 }
 
+/// A question that has to be answered before anything else.
 pub enum Popup {
+    /// Yes or no.
     Confirm {
+        /// The question.
         text: String,
+        /// What a yes does.
         action: Confirmed,
     },
+    /// What to do with one existing file.
     Ask {
+        /// The file that differs.
         path: PathBuf,
+        /// Where the waiting worker expects the answer.
         reply: Sender<Choice>,
     },
 }
 
+/// What happens after a yes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Confirmed {
+    /// Start the restore.
     Restore,
+    /// Stop the running job.
     Stop,
 }
 
+/// Everything the interface knows. Keys and messages change it, and `view`
+/// draws it.
 pub struct App {
+    /// The current screen.
     pub screen: Screen,
+    /// The settings, as last saved.
     pub config: Config,
+    /// True in the demo, which never writes settings.
     pub demo: bool,
+    /// Contents of the text field.
     pub input: String,
+    /// A problem with the last input.
     pub error: Option<String>,
+    /// Selected row, or how far a text is scrolled.
     pub cursor: usize,
+    /// The items to tick, for a backup or a restore.
     pub picks: Vec<Pick>,
+    /// All backups, newest first.
     pub backups: Vec<BackupInfo>,
+    /// Record of the backup being previewed.
     pub manifest: Option<Manifest>,
+    /// What restoring it would do.
     pub previews: Vec<ModulePreview>,
+    /// The running job.
     pub work: Work,
+    /// The latest result.
     pub report: Report,
+    /// The open question, if there is one.
     pub popup: Option<Popup>,
+    /// Whether a repository is open.
     pub unlocked: bool,
+    /// Set to end the program.
     quit: bool,
+    /// Where work is sent.
     jobs: Sender<worker::Job>,
 }
 
+/// The main menu, as name and description. `home_key` relies on the order.
 pub const HOME_MENU: [(&str, &str); 6] = [
     ("Back up", "Save this PC to your backup location"),
     ("Restore", "Choose a backup, preview it, put it back"),
@@ -145,6 +206,7 @@ pub const HOME_MENU: [(&str, &str); 6] = [
     ("Quit", ""),
 ];
 
+/// Shows the interface until the user quits.
 pub fn run(demo: Option<Demo>) -> Result<()> {
     let config = if demo.is_some() {
         Config::default()
@@ -161,6 +223,7 @@ pub fn run(demo: Option<Demo>) -> Result<()> {
     let is_demo = demo.is_some();
     let handle = std::thread::spawn(move || worker::run(demo, &job_rx, &msg_tx));
 
+    // Go straight to the passphrase, or past it, when the location is known.
     let mut app = App::new(config, is_demo, job_tx);
     if is_demo || !app.config.repo_url.is_empty() {
         match env_pass {
@@ -183,6 +246,8 @@ pub fn run(demo: Option<Demo>) -> Result<()> {
     result
 }
 
+/// Draw, handle a key, handle messages, repeat. The short wait for a key also
+/// sets how quickly progress appears.
 fn event_loop(
     terminal: &mut DefaultTerminal,
     app: &mut App,
@@ -204,6 +269,7 @@ fn event_loop(
 }
 
 impl App {
+    /// Starts by asking for a location. `run` moves on when there is one.
     fn new(config: Config, demo: bool, jobs: Sender<worker::Job>) -> Self {
         let suggestion = paths::default_repo()
             .map(|p| p.to_string_lossy().into_owned())
@@ -228,6 +294,7 @@ impl App {
         }
     }
 
+    /// Switches screens and forgets what was typed.
     fn go(&mut self, screen: Screen) {
         self.screen = screen;
         self.cursor = 0;
@@ -235,6 +302,7 @@ impl App {
         self.error = None;
     }
 
+    /// Shows the busy screen and hands a job to the worker.
     fn start(&mut self, title: &str, steps: &[String], job: worker::Job) {
         self.work = Work {
             title: title.into(),
@@ -248,6 +316,7 @@ impl App {
         }
     }
 
+    /// Tries to open the repository.
     fn unlock(&mut self, password: String) {
         let config = self.config.clone();
         self.start(
@@ -257,6 +326,7 @@ impl App {
         );
     }
 
+    /// Shows a problem as a report.
     fn fail(&mut self, text: String) {
         self.report = Report {
             title: "That did not work".into(),
@@ -267,6 +337,7 @@ impl App {
         self.go(Screen::Report);
     }
 
+    /// Names of the ticked items.
     fn picked(&self) -> Vec<String> {
         self.picks
             .iter()
@@ -277,6 +348,7 @@ impl App {
 
     // ---- Messages from the worker ------------------------------------------
 
+    /// Handles an answer or a report from the worker.
     fn message(&mut self, msg: worker::Msg) {
         use worker::Msg;
         match msg {
@@ -353,7 +425,9 @@ impl App {
         }
     }
 
+    /// Updates the busy screen.
     fn progress(&mut self, event: Event) {
+        /// Enough to fill a tall terminal.
         const LOG_LINES: usize = 200;
         match event {
             Event::Started(name) => {
@@ -380,6 +454,7 @@ impl App {
 
     // ---- Keys --------------------------------------------------------------
 
+    /// Sends a key to the pop-up or the screen it belongs to.
     fn key(&mut self, key: KeyEvent) {
         if self.popup.is_some() {
             self.popup_key(key);
@@ -435,6 +510,7 @@ impl App {
         }
     }
 
+    /// Asks for a location, starting from the current one.
     fn ask_location(&mut self) {
         self.go(Screen::Location);
         self.input = if self.config.repo_url.is_empty() {
@@ -461,6 +537,7 @@ impl App {
         true
     }
 
+    /// Keys on the location screen. A new location is saved at once.
     fn location_key(&mut self, key: KeyEvent) {
         if self.edit(key) {
             return;
@@ -493,6 +570,7 @@ impl App {
         }
     }
 
+    /// Keys on the passphrase screen. A new passphrase is typed twice.
     fn passphrase_key(&mut self, key: KeyEvent, first: Option<String>, new: bool) {
         if self.edit(key) {
             return;
@@ -531,6 +609,8 @@ impl App {
         }
     }
 
+    /// Moves through a list, wrapping around at the ends. Returns true when the
+    /// key was used.
     fn move_cursor(&mut self, key: KeyCode, len: usize) -> bool {
         let last = len.saturating_sub(1);
         self.cursor = match key {
@@ -545,6 +625,7 @@ impl App {
         true
     }
 
+    /// Keys in the main menu: arrows and enter, or a letter.
     fn home_key(&mut self, key: KeyEvent) {
         if self.move_cursor(key.code, HOME_MENU.len()) {
             return;
@@ -594,10 +675,12 @@ impl App {
         }
     }
 
+    /// Keys for ticking items. Items that cannot be restored stay off.
     fn pick_key(&mut self, key: KeyEvent) {
         if self.move_cursor(key.code, self.picks.len()) {
             return;
         }
+        // Only a restore has items that cannot be chosen.
         let blocked = |app: &Self, i: usize| {
             app.screen == Screen::Restore
                 && app.previews.get(i).is_some_and(|p| p.unavailable.is_some())
@@ -613,6 +696,8 @@ impl App {
                 self.error = None;
             }
             KeyCode::Char('a') => {
+                // Tick everything, or clear it when everything is already
+                // ticked.
                 let on = !(0..self.picks.len()).all(|i| self.picks[i].on || blocked(self, i));
                 for i in 0..self.picks.len() {
                     self.picks[i].on = on && !blocked(self, i);
@@ -640,6 +725,7 @@ impl App {
         }
     }
 
+    /// Keys in the list of backups.
     fn backups_key(&mut self, key: KeyEvent) {
         if self.move_cursor(key.code, self.backups.len()) {
             return;
@@ -657,6 +743,7 @@ impl App {
         }
     }
 
+    /// Keys on the settings screen. Changes are saved right away.
     fn settings_key(&mut self, key: KeyEvent) {
         if self.move_cursor(key.code, 4) {
             return;
@@ -690,6 +777,7 @@ impl App {
         }
     }
 
+    /// Answers a pop-up. Any other key leaves it open.
     fn popup_key(&mut self, key: KeyEvent) {
         match self.popup.take() {
             Some(Popup::Confirm { text, action }) => match key.code {
@@ -707,6 +795,8 @@ impl App {
                 _ => self.popup = Some(Popup::Confirm { text, action }),
             },
             Some(Popup::Ask { path, reply }) => {
+                // Dropping `reply` unanswered would count as "skip all", so
+                // keep it when the key means nothing here.
                 let choice = match key.code {
                     KeyCode::Char('y') => Choice::Replace,
                     KeyCode::Char('n') | KeyCode::Esc => Choice::Skip,
@@ -724,6 +814,7 @@ impl App {
     }
 }
 
+/// Turns a finished backup into a report.
 fn backup_report(m: &Manifest) -> Report {
     let modules: &BTreeMap<_, _> = &m.modules;
     Report {

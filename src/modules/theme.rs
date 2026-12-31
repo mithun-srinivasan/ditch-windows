@@ -13,12 +13,17 @@ use crate::platform::{self, Theme};
 use crate::restore_files::copy_file;
 use crate::{paths, util};
 
+/// The `theme` module.
 pub struct ThemeModule;
 
+/// Contents of `theme.json`.
 #[derive(Debug, Serialize, Deserialize)]
 struct Saved {
+    /// When the theme was read.
     captured_at: DateTime<Utc>,
+    /// The registry values.
     theme: Theme,
+    /// The wallpaper's path inside the backup. Empty when there is none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     wallpaper_file: String,
 }
@@ -28,6 +33,8 @@ impl Module for ThemeModule {
         "theme"
     }
 
+    /// Reads the values and copies the wallpaper. A wallpaper that cannot be
+    /// read is a warning, not a failure.
     fn backup(&self, _: &Engine, _id: &str, dir: &Path) -> Result<Captured> {
         let theme = platform::read_theme()?;
         let mut captured = Captured {
@@ -60,6 +67,7 @@ impl Module for ThemeModule {
         Ok(captured)
     }
 
+    /// Describes the theme and checks that the wallpaper is there.
     fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
         let saved: Saved = util::read_json(&dir.join("theme.json"))?;
         if !saved.wallpaper_file.is_empty()
@@ -73,6 +81,7 @@ impl Module for ThemeModule {
         })
     }
 
+    /// Gives the wallpaper a permanent home, then applies the values.
     fn restore(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
         let saved: Saved = util::read_json(&dir.join("theme.json"))?;
         let mut theme = saved.theme;
@@ -96,6 +105,7 @@ impl Module for ThemeModule {
     }
 }
 
+/// The theme in a few words, such as `dark mode, accent #0078D4`.
 fn describe(theme: &Theme) -> String {
     let mut parts = vec![
         if theme.is_dark() {

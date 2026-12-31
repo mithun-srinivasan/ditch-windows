@@ -19,22 +19,26 @@ pub fn app_dir() -> PathBuf {
         .join("ditch-windows")
 }
 
+/// An environment variable as a path. Empty counts as not set.
 pub fn env_path(key: &str) -> Option<PathBuf> {
     std::env::var_os(key)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
 }
 
+/// The user's home folder, such as `C:\Users\name`.
 pub fn home_dir() -> Result<PathBuf> {
     env_path("USERPROFILE")
         .or_else(|| env_path("HOME"))
         .context("could not find your home folder (USERPROFILE is not set)")
 }
 
+/// Where the settings are stored.
 pub fn config_file() -> PathBuf {
     app_dir().join("config.yaml")
 }
 
+/// Where the daily logs are written.
 pub fn logs_dir() -> PathBuf {
     app_dir().join("logs")
 }
@@ -44,6 +48,8 @@ pub fn restored_dir() -> PathBuf {
     app_dir().join("restored")
 }
 
+/// The location suggested on first use. It is on the Windows drive, so the
+/// program warns that it has to be copied away before a reinstall.
 pub fn default_repo() -> Result<PathBuf> {
     Ok(home_dir()?.join("ditch-windows-repo"))
 }

@@ -12,7 +12,10 @@ use serde_json::Value;
 
 use crate::{paths, proc, storage, util};
 
+/// Marks every snapshot made by this program, so other backups in the same
+/// repository are never listed or touched.
 pub const TOOL_TAG: &str = "tool=ditch-windows";
+/// The restic release that is downloaded when none is installed.
 const VERSION: &str = "0.19.1";
 /// Published by the restic project for `restic_0.19.1_windows_amd64.zip`.
 const WINDOWS_AMD64_SHA256: &str =
@@ -20,36 +23,52 @@ const WINDOWS_AMD64_SHA256: &str =
 /// Older releases lack the exit codes and options used here.
 const MINIMUM: (u32, u32) = (0, 19);
 
+/// Problems that callers handle in their own way instead of just showing them.
 #[derive(Debug, thiserror::Error)]
 pub enum ResticError {
+    /// restic exit code 12.
     #[error("that passphrase does not open this repository")]
     WrongPassphrase,
+    /// restic exit code 10. Holds the location, without credentials.
     #[error("there is no backup repository at {0} yet")]
     NoRepository(String),
+    /// No restic that is new enough was found.
     #[error("restic is not installed; run `ditch-windows setup`")]
     NotInstalled,
 }
 
+/// One repository together with the passphrase that opens it.
 #[derive(Debug, Clone)]
 pub struct Restic {
+    /// Location in restic's syntax.
     pub repo: String,
+    /// The restic program to run.
     pub binary: PathBuf,
+    /// Handed to restic through its environment, never on the command line,
+    /// where other programs could read it.
     password: String,
 }
 
+/// A snapshot as listed by `restic snapshots --json`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Snapshot {
+    /// restic's own id for it.
     pub id: String,
+    /// When it was made.
     pub time: DateTime<chrono::FixedOffset>,
+    /// The PC it was made on.
     #[serde(default)]
     pub hostname: String,
+    /// The folders it holds, as they were called on that PC.
     #[serde(default, deserialize_with = "util::null_default")]
     pub paths: Vec<String>,
+    /// Labels such as `backup=20261230T181500Z-a1b2c3`.
     #[serde(default, deserialize_with = "util::null_default")]
     pub tags: Vec<String>,
 }
 
 impl Snapshot {
+    /// The value of a `key=value` tag.
     pub fn tag(&self, key: &str) -> Option<&str> {
         self.tags
             .iter()
@@ -57,32 +76,46 @@ impl Snapshot {
     }
 }
 
+/// How far a backup or restore has come.
 #[derive(Debug, Clone, Default)]
 pub struct Progress {
     /// 0.0 to 1.0.
     pub fraction: f64,
+    /// Files finished so far.
     pub files: u64,
+    /// Bytes finished so far.
     pub bytes: u64,
 }
 
+/// What `restic backup` reported at the end.
 #[derive(Debug, Default)]
 pub struct BackupResult {
+    /// Id of the new snapshot.
     pub snapshot: String,
+    /// Files in the snapshot.
     pub files: u64,
+    /// Their total size.
     pub bytes: u64,
     /// Files restic could not read, for example because they were locked.
     pub unreadable: Vec<String>,
 }
 
+/// Settings for one call to [`Restic::backup`].
 pub struct BackupOptions<'a> {
+    /// Labels to put on the snapshot.
     pub tags: Vec<String>,
+    /// restic patterns for what to leave out.
     pub excludes: &'a [String],
+    /// Read from a Windows shadow copy, which includes files that other
+    /// programs have open. Needs administrator rights.
     pub vss: bool,
 }
 
+/// Called a few times a second while restic works.
 type OnProgress<'a> = &'a dyn Fn(Progress);
 
 impl Restic {
+    /// Does not contact the repository. Use [`Restic::exists`] for that.
     pub fn new(repo: String, password: String, binary: PathBuf) -> Self {
         Self {
             repo,
@@ -91,6 +124,8 @@ impl Restic {
         }
     }
 
+    /// Prepares restic with the repository and passphrase set, and without
+    /// inherited variables that could point it elsewhere.
     fn command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(&self.binary);
         cmd.args(args)
@@ -106,6 +141,7 @@ impl Restic {
     /// Runs restic, retrying once if a crashed run left a stale lock behind.
     /// `unlock` only removes locks whose process is gone.
     fn run(&self, args: &[&str], mut on_line: impl FnMut(&str) -> bool) -> Result<proc::Output> {
+        /// restic's exit code for a repository that is in use.
         const LOCKED: i32 = 11;
         let out = proc::run(&mut self.command(args), &mut on_line)?;
         if out.code != LOCKED {
@@ -115,6 +151,7 @@ impl Restic {
         proc::run(&mut self.command(args), &mut on_line)
     }
 
+    /// Translates restic's documented exit codes into messages for people.
     fn check(&self, out: &proc::Output, what: &str) -> Result<()> {
         match out.code {
             0 => Ok(()),
@@ -141,11 +178,16 @@ impl Restic {
         Ok(true)
     }
 
+    /// Creates a new, empty repository.
     pub fn init(&self) -> Result<()> {
         let out = self.run(&["init"], |_| true)?;
         self.check(&out, "create the repository")
     }
 
+    /// Saves folders as one snapshot.
+    ///
+    /// Files that cannot be read do not fail the backup. They are returned in
+    /// [`BackupResult::unreadable`].
     pub fn backup(
         &self,
         sources: &[PathBuf],
@@ -170,6 +212,8 @@ impl Restic {
         let sources: Vec<_> = sources.iter().map(|p| p.to_string_lossy()).collect();
         args.extend(sources.iter().map(|s| s.as_ref()));
 
+        // restic prints one JSON object per line: many `status` lines, then one
+        // `summary`.
         let mut result = BackupResult::default();
         let out = self.run(&args, |line| {
             let Ok(v) = serde_json::from_str::<Value>(line) else {
@@ -217,6 +261,8 @@ impl Restic {
         target: &Path,
         progress: OnProgress,
     ) -> Result<()> {
+        // `snapshot:folder` makes restic restore the contents of that folder,
+        // not the whole path that leads to it.
         let what = match snapshot_path(source).as_str() {
             "" => snapshot.to_string(),
             path => format!("{snapshot}:{path}"),
@@ -286,12 +332,16 @@ impl Restic {
 
     /// Calls `each(path, size)` for every file in a snapshot.
     pub fn list_files(&self, snapshot: &str, mut each: impl FnMut(&str, u64)) -> Result<()> {
+        /// The parts of an `ls` line that matter here.
         #[derive(Deserialize)]
         struct Node {
+            /// Full path inside the snapshot.
             #[serde(default)]
             path: String,
+            /// `file`, `dir` or `symlink`.
             #[serde(default, rename = "type")]
             kind: String,
+            /// Size in bytes. Zero for folders.
             #[serde(default)]
             size: u64,
         }
@@ -306,6 +356,8 @@ impl Restic {
         self.check(&out, "list the files in the backup")
     }
 
+    /// Checks the repository's structure, and with `read_data` every stored
+    /// byte as well.
     pub fn verify(&self, read_data: bool) -> Result<()> {
         let args: &[&str] = if read_data {
             &["check", "--read-data"]
@@ -342,6 +394,7 @@ fn reset_permissions(dir: &Path) -> Result<()> {
 /// The path restic uses inside a snapshot: `C:\Users\me` → `/C/Users/me`.
 pub fn snapshot_path(source: &str) -> String {
     let path = source.trim_start_matches(r"\\?\").replace('\\', "/");
+    // `C:/Users` becomes `/C/Users`.
     let path = match path.as_bytes() {
         [drive, b':', ..] if drive.is_ascii_alphabetic() => {
             format!("/{}{}", &path[..1], &path[2..])
@@ -378,6 +431,7 @@ fn error_messages(stderr: &str) -> Vec<String> {
 
 // ---- Finding and installing restic ----------------------------------------
 
+/// File name of the restic program on this system.
 fn exe_name() -> &'static str {
     if cfg!(windows) {
         "restic.exe"
@@ -386,6 +440,7 @@ fn exe_name() -> &'static str {
     }
 }
 
+/// Where a downloaded restic is kept.
 pub fn managed_binary() -> PathBuf {
     paths::app_dir().join("bin").join(exe_name())
 }
@@ -424,11 +479,14 @@ pub fn find(explicit: &str) -> Result<PathBuf> {
         .ok_or_else(|| ResticError::NotInstalled.into())
 }
 
+/// Asks a program for its version. `None` when it does not run or is not
+/// restic.
 fn version_of(binary: &Path) -> Option<(u32, u32)> {
     let out = proc::run(Command::new(binary).arg("version"), |_| true).ok()?;
     parse_version(&out.stdout)
 }
 
+/// Major and minor version from the output of `restic version`.
 fn parse_version(text: &str) -> Option<(u32, u32)> {
     let version = text
         .trim()
@@ -447,6 +505,8 @@ pub fn ensure(explicit: &str, status: &dyn Fn(String)) -> Result<PathBuf> {
     }
 }
 
+/// Downloads the pinned restic and installs it only when its checksum matches
+/// the one built into this program.
 fn install(status: &dyn Fn(String)) -> Result<PathBuf> {
     let os = match std::env::consts::OS {
         "windows" => "windows",
@@ -499,6 +559,7 @@ fn install(status: &dyn Fn(String)) -> Result<PathBuf> {
         .ok_or_else(|| anyhow!("the downloaded restic does not start"))
 }
 
+/// Takes the program out of the downloaded zip, in memory.
 fn unpack(data: &[u8]) -> Result<Vec<u8>> {
     let mut zip = zip::ZipArchive::new(Cursor::new(data)).context("open the restic archive")?;
     for i in 0..zip.len() {

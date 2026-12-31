@@ -17,19 +17,27 @@ use crate::manifest::ModuleStatus;
 use crate::util::{self, count};
 use crate::{paths, platform};
 
+/// The `default-apps` module.
 pub struct DefaultApps;
 
+/// Contents of `defaultapps.json`.
 #[derive(Debug, Serialize, Deserialize)]
 struct Saved {
+    /// When the choices were read.
     captured_at: DateTime<Utc>,
+    /// One entry for each link or file type.
     #[serde(default)]
     associations: Vec<Association>,
 }
 
+/// One choice, such as `.pdf` opening in a certain reader.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Association {
+    /// A link type such as `https`, or an extension such as `.pdf`.
     kind: String,
+    /// Name of the app, for people.
     program: String,
+    /// Windows' internal name for the app.
     prog_id: String,
 }
 
@@ -38,6 +46,7 @@ impl Module for DefaultApps {
         "default-apps"
     }
 
+    /// Reads the choices and looks up a readable name for each app.
     fn backup(&self, _: &Engine, _id: &str, dir: &Path) -> Result<Captured> {
         let associations: Vec<_> = platform::default_apps()
             .into_iter()
@@ -62,6 +71,7 @@ impl Module for DefaultApps {
         })
     }
 
+    /// Counts the choices.
     fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
         let associations = load(dir)?;
         Ok(ModulePreview {
@@ -71,6 +81,7 @@ impl Module for DefaultApps {
         })
     }
 
+    /// Writes the checklist. It changes no settings.
     fn restore(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
         let path = paths::restored_dir().join("default-apps.md");
         util::write_atomic(&path, checklist(&load(dir)?).as_bytes())?;
@@ -110,6 +121,8 @@ fn load(dir: &Path) -> Result<Vec<Association>> {
         .collect())
 }
 
+/// The choices as a Markdown list, grouped by app, because that is how Settings
+/// asks for them.
 fn checklist(associations: &[Association]) -> String {
     let mut by_program = std::collections::BTreeMap::<&str, Vec<&str>>::new();
     for a in associations {

@@ -14,21 +14,29 @@ use crate::platform::{self, Scope};
 use crate::restore_files::{Stats, copy_file, place};
 use crate::util::{self, count, null_default};
 
+/// The `fonts` module.
 pub struct Fonts;
 
+/// Contents of `fonts.json`.
 #[derive(Debug, Serialize, Deserialize)]
 struct Saved {
+    /// When the fonts were saved.
     captured_at: DateTime<Utc>,
+    /// One entry for each font.
     #[serde(default, deserialize_with = "null_default")]
     fonts: Vec<SavedFont>,
 }
 
+/// One font and where its file is.
 #[derive(Debug, Serialize, Deserialize)]
 struct SavedFont {
+    /// Name in the registry, such as `Inter Bold (TrueType)`.
     display_name: String,
+    /// Name of the original file.
     file_name: String,
     /// Path inside the backup.
     backup_file: String,
+    /// Whether it was installed for one user or for everyone.
     scope: Scope,
 }
 
@@ -37,6 +45,8 @@ impl Module for Fonts {
         "fonts"
     }
 
+    /// Copies every font that did not come with Windows. Bitmap fonts (`.fon`)
+    /// are skipped.
     fn backup(&self, _: &Engine, _id: &str, dir: &Path) -> Result<Captured> {
         let mut captured = Captured::default();
         let mut fonts = Vec::new();
@@ -87,6 +97,7 @@ impl Module for Fonts {
         Ok(captured)
     }
 
+    /// Counts the fonts and those already here.
     fn preview(&self, _: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
         let saved = load(dir)?;
         let mut p = ModulePreview {
@@ -108,6 +119,7 @@ impl Module for Fonts {
         Ok(p)
     }
 
+    /// Copies each font to the font folder and registers it.
     fn restore(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
         let mut result = Restored::default();
         let mut stats = Stats::default();
@@ -122,6 +134,7 @@ impl Module for Fonts {
                     &mut policy,
                     &mut stats,
                 )?;
+                // Do not register a file the user chose to keep out.
                 if stats.skipped == skipped {
                     platform::register_font(&font.display_name, &path, scope)?;
                 }

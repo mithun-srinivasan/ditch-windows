@@ -17,17 +17,23 @@ use crate::restic::BackupOptions;
 use crate::util::{self, count, null_default};
 use crate::{platform, proc};
 
+/// The `wifi` module.
 pub struct Wifi;
 
+/// Contents of `wifi.json`. It holds names only, never passwords.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Saved {
+    /// When the networks were saved.
     captured_at: DateTime<Utc>,
+    /// Names of the networks.
     #[serde(default, deserialize_with = "null_default")]
     profiles: Vec<String>,
+    /// How many there are.
     #[serde(default)]
     count: usize,
 }
 
+/// Joins `key=` and a path without assuming the path is valid Unicode.
 fn arg(key: &str, path: &Path) -> OsString {
     let mut out = OsString::from(key);
     out.push(path);
@@ -39,6 +45,7 @@ impl Module for Wifi {
         "wifi"
     }
 
+    /// Exports the networks with `netsh`, then stores them encrypted.
     fn backup(&self, e: &Engine, id: &str, dir: &Path) -> Result<Captured> {
         let secret = SecretDir::new(e)?;
         let out = proc::run(
@@ -56,10 +63,13 @@ impl Module for Wifi {
         })
     }
 
+    /// Same as the shared [`preview`].
     fn preview(&self, _: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
         preview(dir, status)
     }
 
+    /// Adds each network back with `netsh`. For everyone when run as
+    /// administrator, otherwise for the current user.
     fn restore(&self, e: &Engine, _: &Path, status: &ModuleStatus) -> Result<Restored> {
         let mut result = Restored::default();
         let Some((_secret, files)) = fetch(e, status)? else {
@@ -142,6 +152,7 @@ pub fn store(e: &Engine, id: &str, dir: &Path, secret: &SecretDir) -> Result<Cap
     Ok(captured)
 }
 
+/// Counts the networks and checks that their snapshot is recorded.
 pub fn preview(dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
     let saved: Saved = util::read_json(&dir.join("wifi.json"))?;
     if !saved.profiles.is_empty() && status.snapshots.is_empty() {
@@ -168,6 +179,7 @@ pub fn fetch(e: &Engine, status: &ModuleStatus) -> Result<Option<(SecretDir, Vec
     Ok(Some((secret, files)))
 }
 
+/// The exported `.xml` files in a folder, sorted.
 fn profiles_in(dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<_> = WalkDir::new(dir)
         .into_iter()
@@ -188,9 +200,11 @@ fn read_profile(path: &Path) -> (String, bool) {
     })
 }
 
+/// Reads the name, and whether the password is tied to the old PC.
 fn parse_profile(path: &Path) -> Result<(String, bool)> {
     let text = fs::read_to_string(path)?;
     let doc = roxmltree::Document::parse(text.trim_start_matches('\u{feff}'))?;
+    // The first element with this name, whatever its namespace.
     let find = |tag: &str| {
         doc.descendants()
             .find(|n| n.tag_name().name() == tag)

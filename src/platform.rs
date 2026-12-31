@@ -8,22 +8,32 @@ use serde::{Deserialize, Serialize};
 /// An entry from the "Installed apps" registry keys.
 #[derive(Debug, Clone, Default)]
 pub struct Program {
+    /// Name as shown in Settings.
     pub name: String,
+    /// Version, or empty.
     pub version: String,
+    /// Publisher, or empty.
     pub publisher: String,
 }
 
+/// An installed font.
 #[derive(Debug, Clone)]
 pub struct Font {
+    /// Its name in the registry.
     pub display_name: String,
+    /// Full path of its file.
     pub path: PathBuf,
+    /// Who it is installed for.
     pub scope: Scope,
 }
 
+/// Who something is installed for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Scope {
+    /// Only the current user. Needs no special rights.
     User,
+    /// Everyone on the PC. Needs administrator rights to change.
     System,
 }
 
@@ -32,13 +42,19 @@ pub enum Scope {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Theme {
+    /// Path of the picture. Empty when there is none.
     pub wallpaper: String,
+    /// How it is fitted: fill, fit, stretch, center or span.
     pub wallpaper_style: String,
+    /// `1` when the picture is repeated.
     pub tile_wallpaper: String,
+    /// 0 for dark apps, 1 for light ones.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub apps_use_light_theme: Option<u32>,
+    /// The same for the taskbar and Start.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub system_uses_light_theme: Option<u32>,
+    /// Whether surfaces are see-through.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enable_transparency: Option<u32>,
     /// Accent color on title bars and window borders.
@@ -47,21 +63,27 @@ pub struct Theme {
     /// Accent color on Start and the taskbar.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub taskbar_accent: Option<u32>,
+    /// The accent color, as 0xAABBGGRR.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accent_color: Option<u32>,
+    /// The accent color used by Start.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_color: Option<u32>,
+    /// The accent color used by title bars.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dwm_accent_color: Option<u32>,
+    /// An older setting for window borders, as 0xAARRGGBB.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colorization_color: Option<u32>,
     /// The 32-byte accent palette, as hex.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accent_palette: Option<String>,
+    /// Path of the `.theme` file in use. Saved for reference.
     pub current_theme: String,
 }
 
 impl Theme {
+    /// True when apps use dark mode.
     pub fn is_dark(&self) -> bool {
         self.apps_use_light_theme == Some(0)
     }
@@ -78,6 +100,7 @@ impl Theme {
     }
 }
 
+/// Name of this PC.
 pub fn hostname() -> String {
     ["COMPUTERNAME", "HOSTNAME"]
         .iter()
@@ -85,6 +108,7 @@ pub fn hostname() -> String {
         .unwrap_or_else(|| "unknown".into())
 }
 
+/// Name of the current account.
 pub fn username() -> String {
     ["USERNAME", "USER"]
         .iter()
@@ -94,6 +118,7 @@ pub fn username() -> String {
 
 pub use imp::*;
 
+/// The real thing, on Windows.
 #[cfg(windows)]
 mod imp {
     use std::collections::BTreeMap;
@@ -124,30 +149,41 @@ mod imp {
     use crate::paths::env_path;
     use crate::util;
 
+    /// Registered fonts, for a user or for everyone.
     const FONTS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts";
+    /// Wallpaper settings.
     const DESKTOP: &str = r"Control Panel\Desktop";
+    /// Light or dark mode, transparency and the taskbar accent.
     const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    /// Colors of title bars and window borders.
     const DWM: &str = r"Software\Microsoft\Windows\DWM";
+    /// The accent color and its palette.
     const ACCENT: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
+    /// The theme in use.
     const THEMES: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes";
 
+    /// Text as UTF-16 with a final NUL, as the Windows API expects.
     fn wide(s: impl AsRef<OsStr>) -> Vec<u16> {
         s.as_ref().encode_wide().chain([0]).collect()
     }
 
+    /// The current user's part of the registry.
     fn hkcu() -> RegKey {
         RegKey::predef(HKEY_CURRENT_USER)
     }
 
+    /// The part of the registry shared by everyone.
     fn hklm() -> RegKey {
         RegKey::predef(HKEY_LOCAL_MACHINE)
     }
 
+    /// Whether the program runs as administrator.
     pub fn is_elevated() -> bool {
         // SAFETY: takes no arguments and has no preconditions.
         unsafe { IsUserAnAdmin() != 0 }
     }
 
+    /// The Windows build number, or 0 when it cannot be read.
     pub fn windows_build() -> u32 {
         hklm()
             .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
@@ -157,8 +193,11 @@ mod imp {
             .unwrap_or(0)
     }
 
+    /// Installed programs by name, without updates and hidden components.
     pub fn installed_programs() -> Vec<Program> {
+        /// Where installers list their programs.
         const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+        // 64-bit, 32-bit and per-user programs are listed separately.
         let roots = [
             hklm().open_subkey_with_flags(UNINSTALL, KEY_READ | KEY_WOW64_64KEY),
             hklm().open_subkey_with_flags(UNINSTALL, KEY_READ | KEY_WOW64_32KEY),
@@ -199,6 +238,7 @@ mod imp {
             "downloads" => "{374DE290-123F-4565-9164-39C4925E467B}",
             _ => return None,
         };
+        // The names above are Windows' own. Downloads only has an id.
         let raw: String = hkcu()
             .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders")
             .ok()?
@@ -208,6 +248,7 @@ mod imp {
         path.is_absolute().then_some(path)
     }
 
+    /// Replaces `%NAME%` with its value. Unknown names stay as they are.
     fn expand_env(raw: &str) -> String {
         let mut out = String::new();
         let mut rest = raw;
@@ -226,6 +267,7 @@ mod imp {
         out + rest
     }
 
+    /// Where fonts are stored.
     pub fn font_dir(scope: Scope) -> Option<PathBuf> {
         match scope {
             Scope::System => Some(env_path("SystemRoot")?.join("Fonts")),
@@ -233,6 +275,7 @@ mod imp {
         }
     }
 
+    /// Registered fonts, including ones whose file is missing.
     pub fn fonts(scope: Scope) -> Result<Vec<Font>> {
         let root = match scope {
             Scope::User => hkcu(),
@@ -273,7 +316,10 @@ mod imp {
         ok != 0 && info.nNumberOfLinks > 1
     }
 
+    /// Adds a font to the registry and loads it for this session.
     pub fn register_font(display_name: &str, path: &Path, scope: Scope) -> Result<()> {
+        // Windows expects a full path for a user's fonts, but only the file
+        // name for shared ones.
         let (root, data) = match scope {
             Scope::User => (hkcu(), path.to_string_lossy().into_owned()),
             Scope::System => (
@@ -293,10 +339,12 @@ mod imp {
         Ok(())
     }
 
+    /// Tells open programs that the list of fonts changed.
     pub fn announce_fonts() {
         broadcast(WM_FONTCHANGE, None);
     }
 
+    /// Sends a message to every window, waiting at most a second for each.
     fn broadcast(message: u32, text: Option<&str>) {
         let text = text.map(wide);
         let param = text.as_ref().map_or(0, |t| t.as_ptr() as isize);
@@ -315,6 +363,7 @@ mod imp {
         };
     }
 
+    /// Reads the current theme. Values that do not exist stay `None`.
     pub fn read_theme() -> Result<Theme> {
         let open = |path: &str| hkcu().open_subkey(path).ok();
         let text = |k: &Option<RegKey>, v: &str| {
@@ -431,6 +480,7 @@ mod imp {
                 return Err(io::Error::last_os_error()).context("set the wallpaper");
             }
         }
+        // Without this, open windows keep the old colors.
         broadcast(WM_SETTINGCHANGE, Some("ImmersiveColorSet"));
         Ok(())
     }
@@ -446,6 +496,7 @@ mod imp {
                 continue;
             };
             for kind in root.enum_keys().flatten() {
+                // Newer versions of Windows keep a second, more recent choice.
                 let prog = [r"UserChoiceLatest\ProgId", "UserChoice"]
                     .iter()
                     .find_map(|choice| {
@@ -467,6 +518,8 @@ mod imp {
         let root = RegKey::predef(winreg::enums::HKEY_CLASSES_ROOT)
             .open_subkey(prog_id)
             .ok()?;
+        // Prefer the app's own name. Values that start with `@` point to a
+        // translated text and cannot be shown.
         [
             root.open_subkey("Application")
                 .and_then(|k| k.get_value::<String, _>("ApplicationName")),
@@ -479,6 +532,7 @@ mod imp {
     }
 }
 
+/// Stand-ins for other systems, so that the demo and the tests run there.
 #[cfg(not(windows))]
 mod imp {
     use std::path::{Path, PathBuf};
@@ -487,40 +541,53 @@ mod imp {
 
     use super::{Font, Program, Scope, Theme};
 
+    /// Always false.
     pub fn is_elevated() -> bool {
         false
     }
+    /// Always 0.
     pub fn windows_build() -> u32 {
         0
     }
+    /// Always empty.
     pub fn installed_programs() -> Vec<Program> {
         Vec::new()
     }
+    /// Always `None`, so folders are looked up in the home folder.
     pub fn known_folder(_: &str) -> Option<PathBuf> {
         None
     }
+    /// Always `None`.
     pub fn font_dir(_: Scope) -> Option<PathBuf> {
         None
     }
+    /// Always an error.
     pub fn fonts(_: Scope) -> Result<Vec<Font>> {
         bail!("fonts can only be captured on Windows")
     }
+    /// Always false.
     pub fn ships_with_windows(_: &Path) -> bool {
         false
     }
+    /// Always an error.
     pub fn register_font(_: &str, _: &Path, _: Scope) -> Result<()> {
         bail!("fonts can only be restored on Windows")
     }
+    /// Does nothing.
     pub fn announce_fonts() {}
+    /// Always an error.
     pub fn read_theme() -> Result<Theme> {
         bail!("the theme can only be captured on Windows")
     }
+    /// Always an error.
     pub fn apply_theme(_: &Theme) -> Result<()> {
         bail!("the theme can only be restored on Windows")
     }
+    /// Always empty.
     pub fn default_apps() -> Vec<(String, String)> {
         Vec::new()
     }
+    /// Always `None`.
     pub fn program_name(_: &str) -> Option<String> {
         None
     }

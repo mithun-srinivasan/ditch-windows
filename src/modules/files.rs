@@ -15,11 +15,15 @@ use crate::restore_files::{Stats, merge_tree};
 use crate::util::{self, count, human_bytes, null_default};
 use crate::{platform, storage};
 
+/// The `files` module.
 pub struct Files;
 
+/// Contents of `files.json`: how to find each folder in the snapshot.
 #[derive(Debug, Serialize, Deserialize)]
 struct Saved {
+    /// When the folders were saved.
     captured_at: DateTime<Utc>,
+    /// The home folder on the old PC.
     source_home: String,
     /// Folder names as configured, such as `Documents`.
     #[serde(deserialize_with = "null_default")]
@@ -27,13 +31,16 @@ struct Saved {
     /// Where each root really was. v0.1 always used `source_home/root`.
     #[serde(default)]
     sources: Vec<String>,
+    /// The patterns that were left out, for reference.
     #[serde(default, deserialize_with = "null_default")]
     excludes: Vec<String>,
+    /// Whether a shadow copy was used.
     #[serde(default)]
     vss: bool,
 }
 
 impl Saved {
+    /// Reads and checks the record.
     fn load(dir: &Path) -> Result<Self> {
         let saved: Self = util::read_json(&dir.join("files.json"))?;
         if saved.roots.is_empty() || saved.source_home.is_empty() {
@@ -81,6 +88,8 @@ impl Module for Files {
         "files"
     }
 
+    /// Works out where each folder really is, then saves them all as one
+    /// snapshot.
     fn backup(&self, e: &Engine, id: &str, dir: &Path) -> Result<Captured> {
         let mut captured = Captured::default();
         let (mut roots, mut sources) = (Vec::new(), Vec::<PathBuf>::new());
@@ -160,6 +169,7 @@ impl Module for Files {
         Ok(captured)
     }
 
+    /// Lists the snapshot and counts the files that already exist here.
     fn preview(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<ModulePreview> {
         let saved = Saved::load(dir)?;
         let snapshot = snapshot(status)?;
@@ -190,9 +200,12 @@ impl Module for Files {
         Ok(p)
     }
 
+    /// Restores folder by folder into a private folder, then moves the files
+    /// into place.
     fn restore(&self, e: &Engine, dir: &Path, status: &ModuleStatus) -> Result<Restored> {
         let saved = Saved::load(dir)?;
         let snapshot = snapshot(status)?;
+        // One folder at a time, so that a problem with one spares the others.
         let mut result = Restored::default();
         let mut total = Stats::default();
         let mut policy = e.policy();
@@ -243,6 +256,7 @@ impl Module for Files {
     }
 }
 
+/// The snapshot that holds the files.
 fn snapshot(status: &ModuleStatus) -> Result<&str> {
     status
         .snapshots

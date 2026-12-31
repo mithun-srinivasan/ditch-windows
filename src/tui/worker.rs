@@ -13,39 +13,68 @@ use crate::restic::{self, Restic, ResticError};
 use crate::restore_files::Choice;
 use crate::{demo, paths, proc};
 
+/// Work the interface can ask for. Each job is answered with one message,
+/// except `Settings`, which needs no answer.
 pub enum Job {
+    /// Open the repository. Answered with `Unlocked`, `NewRepository` or
+    /// `WrongPassphrase`.
     Unlock { config: Config, password: String },
+    /// Create a repository and open it.
     Create { config: Config, password: String },
+    /// Back up these modules.
     Backup(Vec<String>),
+    /// Open a backup by id and preview it.
     Open(String),
+    /// Restore these modules from the opened backup.
     Restore(Vec<String>),
+    /// Check the repository and the newest backup.
     Verify,
+    /// Use these settings from now on.
     Settings(Config),
 }
 
+/// What the worker tells the interface.
 pub enum Msg {
+    /// Something happened in the engine.
     Event(Event),
+    /// A file differs. The worker waits until the answer is sent back.
     Ask(PathBuf, Sender<Choice>),
+    /// There is no repository yet, so a new passphrase is needed.
     NewRepository,
+    /// The passphrase does not open the repository.
     WrongPassphrase,
+    /// The repository is open, and these are its backups.
     Unlocked(Vec<BackupInfo>),
+    /// A backup finished. Comes with the updated list.
     BackedUp(Box<Manifest>, Vec<BackupInfo>),
+    /// A backup is open and this is what restoring it would do.
     Opened(Box<Manifest>, Vec<ModulePreview>),
+    /// A restore or a check finished.
     Finished {
+        /// Headline of the report.
         title: String,
+        /// How each module went.
         outcomes: Vec<Outcome>,
+        /// A closing line that says where to look next.
         hint: String,
     },
+    /// The job did not work, and this is why.
     Failed(String),
 }
 
+/// State that lasts from one job to the next.
 struct Worker<'a> {
+    /// Set when running the demo.
     demo: Option<Demo>,
+    /// Where answers go.
     out: &'a Sender<Msg>,
+    /// Set once a repository was opened.
     engine: Option<Engine>,
+    /// The backup being previewed.
     opened: Option<OpenBackup>,
 }
 
+/// Handles jobs until the interface goes away.
 pub fn run(demo: Option<Demo>, jobs: &Receiver<Job>, out: &Sender<Msg>) {
     let mut worker = Worker {
         demo,
@@ -72,10 +101,13 @@ pub fn run(demo: Option<Demo>, jobs: &Receiver<Job>, out: &Sender<Msg>) {
 }
 
 impl Worker<'_> {
+    /// The engine, or an error when nothing is open yet.
     fn engine(&self) -> Result<&Engine> {
         self.engine.as_ref().context("open your backups first")
     }
 
+    /// Builds the engine for a location and passphrase. It does not contact the
+    /// repository yet.
     fn connect(&mut self, config: Config, password: String) -> Result<&Engine> {
         self.opened = None;
         let out = self.out.clone();
@@ -93,6 +125,8 @@ impl Worker<'_> {
             super::make_engine(config, profile, restic, sink)
         };
         let out = self.out.clone();
+        // The engine runs on this thread and the answer is typed on the other
+        // one, so send a one-time channel along with the question.
         engine.ask = Some(Box::new(move |path: &Path| {
             let (tx, rx) = mpsc::channel();
             if out.send(Msg::Ask(path.to_path_buf(), tx)).is_err() {
@@ -103,6 +137,7 @@ impl Worker<'_> {
         Ok(self.engine.insert(engine))
     }
 
+    /// Carries out one job. `None` means there is nothing to report.
     fn handle(&mut self, job: Job) -> Result<Option<Msg>> {
         let reply = match job {
             Job::Unlock { config, password } => {
@@ -124,6 +159,7 @@ impl Worker<'_> {
             Job::Backup(names) => {
                 let engine = self.engine()?;
                 let manifest = engine.backup(&names)?;
+                // Give the following restore something to show.
                 if self.demo.is_some() {
                     demo::simulate_edit(&engine.home)?;
                 }
@@ -178,7 +214,7 @@ impl Worker<'_> {
     }
 }
 
-// Shown in Help.
+/// The program's own folder, shown in Help.
 pub fn data_dir() -> PathBuf {
     paths::app_dir()
 }

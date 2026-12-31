@@ -1,3 +1,8 @@
+//! The command line. Each command prints plain text and returns an exit code: 0
+//! when everything worked, 3 when something was left out, and 1 when it failed.
+//!
+//! The texts on the commands and options below are also what `--help` shows.
+
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -19,10 +24,14 @@ use ditch_windows::{demo, modules, paths, proc, storage, tui};
     after_help = "Run without a command to open the full-screen interface.\nSet RESTIC_PASSWORD or RESTIC_PASSWORD_FILE to run without a passphrase prompt."
 )]
 struct Cli {
+    /// What to do. Opens the full-screen interface when missing.
     #[command(subcommand)]
     command: Option<Cmd>,
 }
 
+// The backup location, shared by several commands. Not a doc comment, because
+// clap could show it in place of each command's own text.
+#[allow(clippy::missing_docs_in_private_items)]
 #[derive(Args)]
 struct Repo {
     /// Use this backup location instead of the configured one
@@ -30,12 +39,15 @@ struct Repo {
     repo: Option<String>,
 }
 
+// All commands. Not a doc comment, for the same reason.
+#[allow(clippy::missing_docs_in_private_items)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Open the full-screen interface
     Tui,
     /// Get restic and choose where backups are stored
     Setup {
+        /// Where the backups are
         #[command(flatten)]
         repo: Repo,
         /// Fail instead of downloading restic when it is missing
@@ -44,6 +56,7 @@ enum Cmd {
     },
     /// Back up this PC
     Backup {
+        /// Where the backups are
         #[command(flatten)]
         repo: Repo,
         /// Profile from the config file
@@ -58,6 +71,7 @@ enum Cmd {
     },
     /// List backups, newest first
     List {
+        /// Where the backups are
         #[command(flatten)]
         repo: Repo,
     },
@@ -65,6 +79,7 @@ enum Cmd {
     Restore {
         /// Backup id, the start of one, or "latest"
         id: Option<String>,
+        /// Where the backups are
         #[command(flatten)]
         repo: Repo,
         /// Restore after showing the preview
@@ -76,6 +91,7 @@ enum Cmd {
         /// Restore only these, for example --only files,wifi
         #[arg(long, value_delimiter = ',', value_name = "MODULES")]
         only: Vec<String>,
+        /// Accepted for compatibility; a restore without --apply is a preview
         #[arg(long, hide = true, conflicts_with = "apply")]
         dry_run: bool,
     },
@@ -83,6 +99,7 @@ enum Cmd {
     Verify {
         /// Backup id, the start of one, or "latest"
         id: Option<String>,
+        /// Where the backups are
         #[command(flatten)]
         repo: Repo,
         /// Also read back all stored data (slow)
@@ -91,6 +108,7 @@ enum Cmd {
     },
     /// Show or create the config file
     Config {
+        /// What to do with the config file
         #[command(subcommand)]
         action: ConfigCmd,
     },
@@ -105,6 +123,8 @@ enum Cmd {
     },
 }
 
+// The commands below `config`. Not a doc comment, for the same reason.
+#[allow(clippy::missing_docs_in_private_items)]
 #[derive(Subcommand)]
 enum ConfigCmd {
     /// Print the settings in use
@@ -113,11 +133,13 @@ enum ConfigCmd {
     Path,
     /// Write a config file with the default settings
     Init {
+        /// Where backups go: a folder, a drive such as E:, or a restic URL
         #[arg(long)]
         repo: String,
     },
 }
 
+/// Runs the program and prints an error, with its causes, on one line.
 fn main() -> ExitCode {
     // Stop the running step and clean up instead of leaving files behind.
     // A failure here only means Ctrl+C ends the program at once.
@@ -134,6 +156,7 @@ fn main() -> ExitCode {
 /// Exit code for "finished, but something needs your attention".
 const PARTIAL: u8 = 3;
 
+/// Carries out a command.
 fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
         None | Some(Cmd::Tui) => {
@@ -190,6 +213,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Prints what the engine reports. Progress is only shown in a terminal, so
+/// that log files stay readable.
 fn print_event(event: Event) {
     match event {
         Event::Started(name) => println!("{}...", modules::describe(&name).0),
@@ -210,6 +235,7 @@ fn print_event(event: Event) {
     }
 }
 
+/// Gets restic and stores the backup location.
 fn setup(repo: Option<&str>, no_download: bool) -> Result<()> {
     let path = paths::config_file();
     let mut cfg = Config::load(&path)?;
@@ -237,6 +263,7 @@ fn setup(repo: Option<&str>, no_download: bool) -> Result<()> {
     Ok(())
 }
 
+/// Whether a path is on the drive that a reinstall erases.
 fn on_windows_drive(path: &Path) -> bool {
     let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
     cfg!(windows)
@@ -246,6 +273,7 @@ fn on_windows_drive(path: &Path) -> bool {
             .is_some_and(|d| d.eq_ignore_ascii_case(&drive))
 }
 
+/// The `config` commands.
 fn config(action: ConfigCmd) -> Result<()> {
     let path = paths::config_file();
     match action {
@@ -294,6 +322,8 @@ fn connect(repo: &Repo, profile: Option<&str>) -> Result<Engine> {
     connect_or_create(repo, profile, false)
 }
 
+/// Opens the repository, creating it when `create` is set. A new passphrase
+/// that was typed has to be typed twice.
 fn connect_or_create(repo: &Repo, profile: Option<&str>, create: bool) -> Result<Engine> {
     let mut cfg = Config::load(&paths::config_file())?;
     if let Some(r) = &repo.repo {
@@ -344,6 +374,7 @@ fn passphrase() -> Result<(String, bool)> {
     Ok((value, true))
 }
 
+/// The `backup` command.
 fn backup(repo: &Repo, profile: Option<&str>, only: &[String]) -> Result<ExitCode> {
     let engine = connect_or_create(repo, profile, true)?;
     let enabled = if only.is_empty() {
@@ -354,6 +385,7 @@ fn backup(repo: &Repo, profile: Option<&str>, only: &[String]) -> Result<ExitCod
     backup_with(&engine, &enabled)
 }
 
+/// Makes a backup and prints a summary. Shared with the demo.
 fn backup_with(engine: &Engine, enabled: &[String]) -> Result<ExitCode> {
     let manifest = engine.backup(enabled)?;
     println!("\nBackup {}", manifest.backup_id);
@@ -375,6 +407,7 @@ fn backup_with(engine: &Engine, enabled: &[String]) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Prints what a restore would do.
 fn print_preview(backup: &OpenBackup, previews: &[ModulePreview], selected: &[String]) {
     let m = &backup.manifest;
     println!(
@@ -404,6 +437,7 @@ fn print_preview(backup: &OpenBackup, previews: &[ModulePreview], selected: &[St
     }
 }
 
+/// The `restore` command: preview, ask, restore.
 fn restore(
     engine: &mut Engine,
     id: Option<&str>,
@@ -447,6 +481,7 @@ fn restore(
     Ok(print_outcomes(&outcomes, "restored"))
 }
 
+/// Asks a yes or no question. Anything but yes means no.
 fn confirm(question: &str) -> Result<bool> {
     if !io::stdin().is_terminal() {
         bail!("add --yes to restore without a terminal");
@@ -458,6 +493,7 @@ fn confirm(question: &str) -> Result<bool> {
     Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"))
 }
 
+/// Asks what to do with one file. No answer means keep what is there.
 fn ask_about(path: &Path) -> Choice {
     loop {
         print!(
@@ -480,6 +516,7 @@ fn ask_about(path: &Path) -> Choice {
     }
 }
 
+/// Prints one line for each module and picks the exit code.
 fn print_outcomes(outcomes: &[Outcome], good: &str) -> ExitCode {
     let mut clean = true;
     for o in outcomes {
@@ -503,12 +540,15 @@ fn print_outcomes(outcomes: &[Outcome], good: &str) -> ExitCode {
     }
 }
 
+/// The `verify` command.
 fn verify(engine: &Engine, id: Option<&str>, read_data: bool) -> Result<ExitCode> {
     let (id, outcomes) = engine.verify(id, read_data)?;
     println!("\nThe repository is healthy. Backup {id}:");
     Ok(print_outcomes(&outcomes, "intact"))
 }
 
+/// The `demo` command: a backup, two changed files, a restore and a check, all
+/// in a folder that is deleted afterwards.
 fn run_demo(interactive: bool, apply: bool) -> Result<ExitCode> {
     let binary = restic::ensure("", &|s| println!("{s}"))?;
     // Kept only when you name a folder with DITCH_DEMO_DIR.
@@ -530,6 +570,27 @@ fn run_demo(interactive: bool, apply: bool) -> Result<ExitCode> {
     Ok(code)
 }
 
+/// Tells the interface where the demo may write.
 fn demo_setup(base: PathBuf, binary: PathBuf) -> tui::Demo {
     tui::Demo { base, binary }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::*;
+
+    /// Doc comments double as help texts, so a misplaced one would show up here.
+    #[test]
+    fn help_texts_are_the_intended_ones() {
+        let cli = Cli::command();
+        cli.clone().debug_assert();
+        let about = |c: &clap::Command| c.get_about().map(ToString::to_string).unwrap_or_default();
+        assert_eq!(about(&cli), "Pack up Windows. Put it back");
+        let backup = cli.find_subcommand("backup").unwrap();
+        assert_eq!(about(backup), "Back up this PC");
+        let config = cli.find_subcommand("config").unwrap();
+        assert_eq!(about(config), "Show or create the config file");
+    }
 }

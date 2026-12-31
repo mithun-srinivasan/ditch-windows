@@ -8,6 +8,13 @@ use crate::paths;
 
 /// Accepts a folder, a drive (`E:` or `usb:E:`), `s3:`, `rclone:` and the
 /// other network backends restic understands.
+///
+/// ```
+/// use ditch_windows::storage::parse;
+///
+/// assert_eq!(parse("E:").unwrap(), r"E:\ditch-windows-repo");
+/// assert_eq!(parse("s3://bucket/pc").unwrap(), "s3:s3.amazonaws.com/bucket/pc");
+/// ```
 pub fn parse(spec: &str) -> Result<String> {
     let spec = spec.trim().trim_matches('"').trim();
     if spec.is_empty() {
@@ -42,11 +49,13 @@ pub fn parse(spec: &str) -> Result<String> {
     folder(spec)
 }
 
+/// True for `E:` and anything after it.
 fn starts_with_drive(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
 }
 
+/// Turns a folder or drive into a full path.
 fn folder(path: &str) -> Result<String> {
     let path = path.trim();
     if path.is_empty() {
@@ -75,6 +84,8 @@ fn folder(path: &str) -> Result<String> {
         .into_owned())
 }
 
+/// Accepts both `s3://bucket/prefix`, as the AWS tools write it, and restic's
+/// `s3:host/bucket`.
 fn s3(rest: &str) -> Result<String> {
     if let Some(bucket) = rest.strip_prefix("//") {
         let bucket = bucket.trim_matches('/');
@@ -83,6 +94,7 @@ fn s3(rest: &str) -> Result<String> {
         }
         return Ok(format!("s3:s3.amazonaws.com/{bucket}"));
     }
+    // A custom server may be given with `https://` in front.
     let after_scheme = rest.split_once("://").map_or(rest, |(_, r)| r);
     match after_scheme.split_once('/') {
         Some((host, bucket)) if !host.is_empty() && !bucket.trim_matches('/').is_empty() => {
@@ -94,6 +106,8 @@ fn s3(rest: &str) -> Result<String> {
 
 /// The folder of a repository that lives on a local disk.
 pub fn local_path(repo: &str) -> Option<&Path> {
+    // A single letter before the colon is a drive. More than that is a scheme
+    // such as `s3` or `rclone`.
     let remote = !starts_with_drive(repo)
         && repo
             .split_once(':')
@@ -102,6 +116,13 @@ pub fn local_path(repo: &str) -> Option<&Path> {
 }
 
 /// Hides credentials embedded in a repository URL.
+///
+/// ```
+/// use ditch_windows::storage::redact;
+///
+/// let shown = redact("rest:https://me:secret@host/pc");
+/// assert_eq!(shown, "rest:https://me:***@host/pc");
+/// ```
 pub fn redact(repo: &str) -> String {
     if let Some((scheme, rest)) = repo.split_once("://") {
         let (host, path) = rest.split_once('/').unwrap_or((rest, ""));

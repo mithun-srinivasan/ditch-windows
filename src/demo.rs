@@ -16,8 +16,10 @@ use crate::{paths, util};
 
 /// Published on purpose: it only ever protects made-up data.
 pub const PASSPHRASE: &str = "ditch-demo-only";
+/// The modules of the demo, in display order.
 pub const MODULES: [&str; 6] = ["apps", "default-apps", "wifi", "fonts", "theme", "files"];
 
+/// The made-up home folder, as path and contents.
 const HOME: [(&str, &str); 7] = [
     (
         "Documents/welcome.txt",
@@ -92,10 +94,12 @@ pub fn simulate_edit(home: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A folder chosen with `DITCH_DEMO_DIR`, which is kept after the demo.
 pub fn base_dir() -> Option<PathBuf> {
     paths::env_path("DITCH_DEMO_DIR")
 }
 
+/// Notes that a restore got this far, in place of changing the PC.
 fn marker(e: &Engine, name: &str, value: &serde_json::Value) -> Result<Restored> {
     util::write_json(&e.home.join(".ditch-demo").join(name), value)?;
     Ok(Restored {
@@ -106,14 +110,19 @@ fn marker(e: &Engine, name: &str, value: &serde_json::Value) -> Result<Restored>
 
 /// A made-up item. It is really saved and read back, but never applied.
 struct Sample {
+    /// Name of the module it stands in for.
     name: &'static str,
+    /// The made-up data that is written to the backup.
     saved: &'static [&'static str],
+    /// Summary shown after a backup.
     captured: &'static str,
+    /// Summary shown before a restore.
     preview: &'static str,
     /// What a real restore would have done.
     left_out: &'static str,
 }
 
+/// Stands in for the winget module.
 const APPS: Sample = Sample {
     name: "apps",
     saved: &[
@@ -127,6 +136,7 @@ const APPS: Sample = Sample {
     left_out: "winget was not run",
 };
 
+/// Stands in for the default apps module.
 const DEFAULT_APPS: Sample = Sample {
     name: "default-apps",
     saved: &[".html: Firefox", ".mp4: VLC", ".txt: Visual Studio Code"],
@@ -135,6 +145,7 @@ const DEFAULT_APPS: Sample = Sample {
     left_out: "no checklist was written",
 };
 
+/// Stands in for the fonts module.
 const FONTS: Sample = Sample {
     name: "fonts",
     saved: &["Demo Sans", "Demo Mono"],
@@ -143,6 +154,7 @@ const FONTS: Sample = Sample {
     left_out: "no font was installed",
 };
 
+/// Stands in for the theme module.
 const THEME: Sample = Sample {
     name: "theme",
     saved: &["dark mode", "accent #0A84FF"],
@@ -152,6 +164,7 @@ const THEME: Sample = Sample {
 };
 
 impl Sample {
+    /// Fails unless the data came back exactly as it was saved.
     fn check(&self, dir: &Path) -> Result<()> {
         let saved: Vec<String> = util::read_json(&dir.join("sample.json"))?;
         if saved != self.saved {
@@ -193,6 +206,8 @@ impl Module for Sample {
     }
 }
 
+/// Two made-up networks. They take the same path through the encrypted
+/// repository as real ones; only `netsh` is left out.
 struct DemoWifi;
 
 impl Module for DemoWifi {

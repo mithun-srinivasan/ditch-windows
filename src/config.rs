@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use crate::modules::MODULE_NAMES;
 use crate::util;
 
+/// What a restore does when a file already exists and is different. Identical
+/// files are never touched, whatever the mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ConflictMode {
@@ -23,6 +25,7 @@ pub enum ConflictMode {
 }
 
 impl ConflictMode {
+    /// The short text shown in Settings and by `config show`.
     pub fn label(self) -> &'static str {
         match self {
             Self::OverwriteKeepBak => "restore, keep existing as .bak",
@@ -31,6 +34,7 @@ impl ConflictMode {
         }
     }
 
+    /// The mode that follows this one when Settings cycles through them.
     pub fn next(self) -> Self {
         match self {
             Self::OverwriteKeepBak => Self::Skip,
@@ -40,8 +44,10 @@ impl ConflictMode {
     }
 }
 
+/// A named choice of what to back up.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Profile {
+    /// Names from [`MODULE_NAMES`]. Must not be empty.
     pub enabled_modules: Vec<String>,
     /// Folders relative to your home folder.
     #[serde(default, deserialize_with = "util::null_default")]
@@ -51,24 +57,35 @@ pub struct Profile {
     pub exclude_globs: Vec<String>,
 }
 
+/// Everything in `config.yaml`. Fields missing from the file get the values
+/// from [`Config::default`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// Where backups go, in restic's own syntax. Empty until setup. See
+    /// [`crate::storage::parse`].
     pub repo_url: String,
+    /// A restic to use instead of looking for one. Usually empty.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub restic_path: String,
+    /// The profile used when none is named. Must exist in `profiles`.
     pub default_profile: String,
+    /// All profiles by name.
     pub profiles: BTreeMap<String, Profile>,
+    /// What to do with existing files that differ.
     pub conflict_mode: ConflictMode,
     /// v0.1 spelling of `conflict_mode: ask_per_item`.
     #[serde(skip_serializing)]
     pub ask_per_item: bool,
+    /// Run `restic check` at the end of every backup.
     pub verify_after_backup: bool,
     /// Reinstall the exact app versions from the backup instead of the latest.
     pub pin_app_versions: bool,
 }
 
 impl Default for Config {
+    /// Two ready-made profiles: `daily` with the usual folders, and `full`,
+    /// which adds Music and Videos.
     fn default() -> Self {
         let list = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let excludes = list(&[
@@ -118,6 +135,7 @@ impl Config {
         Self::parse(&text).with_context(|| format!("invalid config {}", path.display()))
     }
 
+    /// Reads YAML and validates it. An empty file yields the defaults.
     pub fn parse(text: &str) -> Result<Self> {
         if text.trim().is_empty() {
             return Ok(Self::default());
@@ -130,11 +148,15 @@ impl Config {
         Ok(cfg)
     }
 
+    /// Validates, then writes the file in one step. A config that would not
+    /// load again is never written.
     pub fn save(&self, path: &Path) -> Result<()> {
         self.validate()?;
         util::write_atomic(path, serde_yaml_ng::to_string(self)?.as_bytes())
     }
 
+    /// Looks up a profile, or the default one for `None`. Returns its name
+    /// along with a copy.
     pub fn profile(&self, name: Option<&str>) -> Result<(String, Profile)> {
         let name = name.unwrap_or(&self.default_profile);
         let profile = self.profiles.get(name).with_context(|| {
@@ -144,6 +166,8 @@ impl Config {
         Ok((name.to_string(), profile.clone()))
     }
 
+    /// Checks what the types cannot express: the default profile exists, module
+    /// names are known, and folders stay inside the home folder.
     pub fn validate(&self) -> Result<()> {
         if !self.profiles.contains_key(&self.default_profile) {
             bail!(
@@ -172,6 +196,13 @@ impl Config {
 }
 
 /// Turns an include entry such as `Documents/**` into the folder it names.
+///
+/// ```
+/// use ditch_windows::config::include_folder;
+///
+/// assert_eq!(include_folder("Documents/**").unwrap(), "Documents");
+/// assert!(include_folder("../someone-else").is_err());
+/// ```
 pub fn include_folder(pattern: &str) -> Result<String> {
     let text = pattern.trim().replace('\\', "/");
     if text.starts_with('/') || text.contains(':') {

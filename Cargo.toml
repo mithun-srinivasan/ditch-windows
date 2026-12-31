@@ -11,6 +11,13 @@ keywords = ["windows", "backup", "restore", "restic", "tui"]
 categories = ["command-line-utilities"]
 exclude = ["site/", "docs/", ".github/"]
 
+# Everything is documented, private items included. CI turns these into errors.
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+missing_docs_in_private_items = "warn"
+
 [profile.release]
 lto = true
 codegen-units = 1

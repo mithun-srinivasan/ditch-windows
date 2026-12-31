@@ -13,19 +13,26 @@ use crate::proc;
 /// A person's answer when a restored file differs from the existing one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Choice {
+    /// Restore this file and keep the existing one as `.bak`.
     Replace,
+    /// Leave the existing file alone.
     Skip,
+    /// The same as `Replace`, and stop asking.
     ReplaceAll,
+    /// The same as `Skip`, and stop asking.
     SkipAll,
 }
 
 /// Decides what happens to existing files, remembering "for all" answers.
 pub struct Policy<'a> {
+    /// The current rule. An answer "for all" changes it.
     pub mode: ConflictMode,
+    /// Asks the user. `None` when nobody is there.
     pub ask: Option<&'a dyn Fn(&Path) -> Choice>,
 }
 
 impl Policy<'_> {
+    /// Whether to replace the existing file at `path`.
     fn replace(&mut self, path: &Path) -> bool {
         match self.mode {
             ConflictMode::OverwriteKeepBak => true,
@@ -47,18 +54,25 @@ impl Policy<'_> {
     }
 }
 
+/// Counts what happened, for the summary at the end.
 #[derive(Debug, Default, PartialEq)]
 pub struct Stats {
+    /// Files put in place.
     pub restored: usize,
+    /// Files that were already there with the same contents.
     pub unchanged: usize,
+    /// Existing files that were left as they are.
     pub skipped: usize,
+    /// Existing files that were renamed first.
     pub kept_as_bak: usize,
     /// Links missing from the destination. They are not recreated.
     pub links: usize,
+    /// One line for each file that could not be restored.
     pub failed: Vec<String>,
 }
 
 impl Stats {
+    /// Adds the counts from another folder.
     pub fn add(&mut self, other: Stats) {
         self.restored += other.restored;
         self.unchanged += other.unchanged;
@@ -101,6 +115,7 @@ pub fn place(src: &Path, dst: &Path, policy: &mut Policy, stats: &mut Stats) -> 
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e).context("inspect existing file"),
     };
+    // Something is already there. Compare first, then ask the policy.
     let mut bak = None;
     if let Some(meta) = existing {
         if meta.is_dir() {
@@ -147,6 +162,7 @@ fn set_aside(path: &Path) -> Result<PathBuf> {
     bail!("too many .bak copies already exist")
 }
 
+/// Moves by renaming, or by copying when the target is on another drive.
 fn move_file(src: &Path, dst: &Path) -> Result<()> {
     let parent = dst.parent().context("no parent folder")?;
     fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
@@ -172,6 +188,7 @@ pub fn copy_file(src: &Path, dst: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Compares two files, by size first and then byte by byte.
 fn same_contents(a: &Path, b: &Path) -> io::Result<bool> {
     let (mut a, mut b) = (File::open(a)?, File::open(b)?);
     let len = a.metadata()?.len();

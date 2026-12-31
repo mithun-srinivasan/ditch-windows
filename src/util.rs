@@ -21,6 +21,7 @@ where
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
+/// Bytes as lowercase hexadecimal.
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut s, b| {
         let _ = write!(s, "{b:02x}");
@@ -28,6 +29,7 @@ pub fn hex(bytes: &[u8]) -> String {
     })
 }
 
+/// The reverse of [`hex`]. `None` when the text is not valid.
 pub fn unhex(text: &str) -> Option<Vec<u8>> {
     if !text.is_ascii() || !text.len().is_multiple_of(2) {
         return None;
@@ -38,10 +40,12 @@ pub fn unhex(text: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+/// SHA-256 of a block of memory, as hexadecimal.
 pub fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
+/// SHA-256 of a file, read in pieces so its size does not matter.
 pub fn hash_file(path: &Path) -> io::Result<String> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
@@ -96,6 +100,7 @@ pub fn verify_hashes(root: &Path, expected: &BTreeMap<String, String>) -> Vec<St
         .collect()
 }
 
+/// A path with forward slashes, so manifests look the same everywhere.
 pub fn slash(path: &Path) -> String {
     path.components()
         .map(|c| c.as_os_str().to_string_lossy())
@@ -105,8 +110,18 @@ pub fn slash(path: &Path) -> String {
 
 /// Joins a relative path from backup metadata, refusing anything that would
 /// leave `root`.
+///
+/// ```
+/// use std::path::Path;
+/// use ditch_windows::util::safe_join;
+///
+/// assert!(safe_join(Path::new("stage"), "modules/fonts.json").is_ok());
+/// assert!(safe_join(Path::new("stage"), "../outside").is_err());
+/// ```
 pub fn safe_join(root: &Path, rel: &str) -> Result<PathBuf> {
     let rel_path = Path::new(rel);
+    // A colon would allow `C:x`, which ignores the root, and `file:stream`,
+    // which writes a hidden NTFS stream.
     let ok = !rel.is_empty()
         && !rel.contains(':')
         && rel_path
@@ -131,12 +146,15 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// Writes readable JSON, atomically.
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     let mut data = serde_json::to_vec_pretty(value)?;
     data.push(b'\n');
     write_atomic(path, &data)
 }
 
+/// Reads JSON. Errors name the file but not its folder, which is usually a
+/// temporary one that would mean nothing to the reader.
 pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let name = path
         .file_name()
@@ -144,11 +162,20 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
         .to_string_lossy()
         .into_owned();
     let data = fs::read(path).with_context(|| format!("read {name}"))?;
+    // v0.1 wrote some files with a byte order mark.
     let data = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&data);
     serde_json::from_slice(data).with_context(|| format!("parse {name}"))
 }
 
+/// A size for people, such as `1.5 GiB`.
+///
+/// ```
+/// use ditch_windows::util::human_bytes;
+///
+/// assert_eq!(human_bytes(1536), "1.5 KiB");
+/// ```
 pub fn human_bytes(n: u64) -> String {
+    /// Each unit is 1024 times the one before it.
     const UNITS: [&str; 5] = ["KiB", "MiB", "GiB", "TiB", "PiB"];
     if n < 1024 {
         return format!("{n} B");

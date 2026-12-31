@@ -17,64 +17,89 @@ use crate::platform::{self, Program};
 use crate::util::{self, count, null_default};
 use crate::{paths, proc};
 
+/// The `winget` module.
 pub struct Apps;
 
+/// The file written by `winget export`.
 #[derive(Debug, Default, Deserialize)]
 struct Export {
+    /// The catalogs the apps come from.
     #[serde(default, rename = "Sources", alias = "sources")]
     sources: Vec<Source>,
 }
 
+/// One catalog, such as `winget` or `msstore`.
 #[derive(Debug, Deserialize)]
 struct Source {
+    /// The apps found in it.
     #[serde(default, rename = "Packages", alias = "packages")]
     packages: Vec<Package>,
+    /// Describes the catalog.
     #[serde(default, rename = "SourceDetails", alias = "sourceDetails")]
     details: SourceDetails,
 }
 
+/// One app that winget can install.
 #[derive(Debug, Deserialize)]
 struct Package {
+    /// winget's id, such as `Git.Git`.
     #[serde(rename = "PackageIdentifier", alias = "packageIdentifier")]
     id: String,
+    /// The version that was installed.
     #[serde(default, rename = "Version", alias = "version")]
     version: String,
 }
 
+/// The part of a catalog's description that is used.
 #[derive(Debug, Default, Deserialize)]
 struct SourceDetails {
+    /// Name of the catalog.
     #[serde(default, rename = "Name", alias = "name")]
     name: String,
 }
 
+/// One app in the inventory.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct App {
+    /// Name for people.
     name: String,
+    /// Installed version, when known.
     #[serde(skip_serializing_if = "String::is_empty")]
     version: String,
+    /// Who makes it, when known.
     #[serde(skip_serializing_if = "String::is_empty")]
     publisher: String,
+    /// Id in its package manager. Empty for apps installed by hand.
     #[serde(skip_serializing_if = "String::is_empty")]
     package_id: String,
+    /// Where it came from: `winget`, `store`, `scoop`, `choco` or `manual`.
     install_source: String,
 }
 
+/// Every app that was found, grouped by how it can be reinstalled.
 #[derive(Debug, Serialize, Deserialize)]
 struct Inventory {
+    /// When the list was made.
     captured_at: DateTime<Utc>,
+    /// From the winget catalog.
     #[serde(default, deserialize_with = "null_default")]
     winget: Vec<App>,
+    /// From the Microsoft Store.
     #[serde(default, deserialize_with = "null_default")]
     store: Vec<App>,
+    /// From Scoop. Listed, but not reinstalled.
     #[serde(default, deserialize_with = "null_default")]
     scoop: Vec<App>,
+    /// From Chocolatey. Listed, but not reinstalled.
     #[serde(default, deserialize_with = "null_default")]
     choco: Vec<App>,
+    /// Known to no package manager.
     #[serde(default, deserialize_with = "null_default")]
     manual: Vec<App>,
 }
 
+/// The winget command, or an error that says how to get it.
 fn winget() -> Result<Command> {
     let path = proc::which("winget")
         .context("winget was not found; install \"App Installer\" from the Microsoft Store")?;
@@ -86,6 +111,7 @@ impl Module for Apps {
         "winget"
     }
 
+    /// Exports winget's list, then adds what winget does not know.
     fn backup(&self, e: &Engine, _id: &str, dir: &Path) -> Result<Captured> {
         let export_path = dir.join("apps.json");
         e.say("Asking winget which apps it can reinstall (about a minute)");
@@ -130,6 +156,7 @@ impl Module for Apps {
         })
     }
 
+    /// Counts the apps and says which versions would be installed.
     fn preview(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
         let export: Export = util::read_json(&dir.join("apps.json"))?;
         let inventory: Inventory = util::read_json(&dir.join("inventory.json"))?;
@@ -152,6 +179,8 @@ impl Module for Apps {
         })
     }
 
+    /// Writes the checklist first, so that it is there even if winget fails,
+    /// then lets winget install the rest.
     fn restore(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
         let mut result = Restored::default();
         let list = paths::restored_dir().join("apps-to-install-by-hand.md");
@@ -220,11 +249,14 @@ fn unavailable(stdout: &str) -> Vec<String> {
         .collect()
 }
 
+/// Combines winget's export with the names it could not match, looking up
+/// version and publisher in the list of installed programs.
 fn build_inventory(export: &Export, unavailable: &[String], installed: &[Program]) -> Inventory {
     let known: BTreeMap<String, &Program> = installed
         .iter()
         .map(|p| (p.name.to_lowercase(), p))
         .collect();
+    // Store apps come from their own catalog; all others are winget's.
     let packages = |store: bool| -> Vec<App> {
         export
             .sources
@@ -240,6 +272,7 @@ fn build_inventory(export: &Export, unavailable: &[String], installed: &[Program
             })
             .collect()
     };
+    // Whatever winget does not know has to be installed by hand.
     let mut manual: Vec<App> = unavailable
         .iter()
         .map(|name| {
@@ -265,6 +298,8 @@ fn build_inventory(export: &Export, unavailable: &[String], installed: &[Program
     }
 }
 
+/// Scoop and Chocolatey keep one folder per app, so the names of the folders
+/// are the list.
 fn folder_names(dir: impl AsRef<Path>, source: &str) -> Vec<App> {
     let mut out: Vec<App> = fs::read_dir(dir)
         .into_iter()
@@ -287,6 +322,7 @@ fn folder_names(dir: impl AsRef<Path>, source: &str) -> Vec<App> {
 /// The Markdown list you keep next to you while setting up the new PC.
 fn checklist(inv: &Inventory) -> String {
     let mut out = String::from("# Apps to install yourself\n\n");
+    // Names come from the registry; a line break would spoil the list.
     let clean = |s: &str| s.replace(['\r', '\n'], " ").trim().to_string();
     if inv.manual.is_empty() {
         out.push_str("Nothing: winget can reinstall every app it found.\n");
