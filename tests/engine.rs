@@ -182,8 +182,9 @@ fn folders_on_a_server_can_be_restored() {
     // Every Windows shares its drives with administrators under this name.
     let shared = format!(r"\\localhost\{}$\{}\shared", &local[..1], &local[3..]);
     let shared = std::path::PathBuf::from(shared);
-    if fs::create_dir(&shared).is_err() {
-        eprintln!("skipped: this account may not use the shared drive");
+    if let Err(e) = fs::create_dir(&shared) {
+        // Only administrators may use it, which CI is.
+        assert!(std::env::var_os("CI").is_none(), "{e}");
         return;
     }
     fs::write(shared.join("a.txt"), "x").unwrap();
