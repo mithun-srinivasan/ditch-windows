@@ -88,7 +88,10 @@ pub fn preview(ids: &[String], manual: usize) -> ModulePreview {
         ));
     }
     ModulePreview {
-        details: format!("{} to install from Flathub", count(plan.install.len(), "app")),
+        details: format!(
+            "{} to install from Flathub",
+            count(plan.install.len(), "app")
+        ),
         notes,
         ..Default::default()
     }
@@ -151,13 +154,19 @@ fn checklist(plan: &Plan, manual: &[String]) -> String {
     }
     if !plan.by_hand.is_empty() || !manual.is_empty() {
         out.push_str("\n## To look at yourself\n\n");
-        out.push_str("Try your app store first. For Windows-only programs, there is Wine or Bottles.\n\n");
+        out.push_str(
+            "Try your app store first. For Windows-only programs, there is Wine or Bottles.\n\n",
+        );
         for (id, entry) in &plan.by_hand {
             let _ = write!(out, "- [ ] {id}");
             if let Some(e) = entry
                 && let Some(name) = e.replacement
             {
-                let _ = write!(out, ": try {name} (`flatpak install flathub {}`)", e.flathub);
+                let _ = write!(
+                    out,
+                    ": try {name} (`flatpak install flathub {}`)",
+                    e.flathub
+                );
             }
             out.push('\n');
         }

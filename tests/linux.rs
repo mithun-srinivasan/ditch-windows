@@ -130,7 +130,10 @@ fn a_windows_backup_is_restored_on_linux() {
     };
 
     let preview = run(&["restore"]);
-    assert!(preview.contains("1 app to install from Flathub"), "{preview}");
+    assert!(
+        preview.contains("1 app to install from Flathub"),
+        "{preview}"
+    );
     assert!(preview.contains("2 apps without a match"), "{preview}");
     assert!(!log.exists(), "the preview changed something");
 
@@ -146,7 +149,10 @@ fn a_windows_backup_is_restored_on_linux() {
     ] {
         assert!(calls.contains(want), "missing: {want}\n{calls}");
     }
-    assert!(!calls.contains("libreoffice"), "a replacement was installed");
+    assert!(
+        !calls.contains("libreoffice"),
+        "a replacement was installed"
+    );
     assert!(home.join(".local/share/fonts/Demo.ttf").is_file());
     let list = fs::read_to_string(home.join("state/restored/apps-on-linux.md")).unwrap();
     assert!(list.contains("try LibreOffice"), "{list}");

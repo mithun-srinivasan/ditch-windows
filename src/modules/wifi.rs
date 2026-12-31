@@ -276,9 +276,10 @@ fn add_with_nmcli(files: &[PathBuf]) -> Result<Restored> {
             Ok(()) => {}
         }
     }
-    result
-        .notes
-        .push(format!("{} added, {known} already there", count(added, "network")));
+    result.notes.push(format!(
+        "{} added, {known} already there",
+        count(added, "network")
+    ));
     Ok(result)
 }
 
