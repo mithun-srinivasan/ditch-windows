@@ -1,0 +1,50 @@
+# winget id, Flathub id, and the name of the replacement when it is a different app.
+# Only the same app is ever installed. Replacements are suggested in the checklist.
+# Both ids must exist: check https://winget.run and https://flathub.org.
+7zip.7zip	org.gnome.FileRoller	File Roller
+Adobe.Acrobat.Reader.64-bit	org.gnome.Papers	Papers
+Audacity.Audacity	org.audacityteam.Audacity
+Bitwarden.Bitwarden	com.bitwarden.desktop
+BlenderFoundation.Blender	org.blender.Blender
+Brave.Brave	com.brave.Browser
+calibre.calibre	com.calibre_ebook.calibre
+darktable.darktable	org.darktable.Darktable
+DBeaver.DBeaver.Community	io.dbeaver.DBeaverCommunity
+DigitalScholar.Zotero	org.zotero.Zotero
+Discord.Discord	com.discordapp.Discord
+Dropbox.Dropbox	com.dropbox.Client
+EpicGames.EpicGamesLauncher	com.heroicgameslauncher.hgl	Heroic Games Launcher
+FreeCAD.FreeCAD	org.freecad.FreeCAD
+GIMP.GIMP.3	org.gimp.GIMP
+GodotEngine.GodotEngine	org.godotengine.Godot
+Google.AndroidStudio	com.google.AndroidStudio
+Google.Chrome	com.google.Chrome
+HandBrake.HandBrake	fr.handbrake.ghb
+Inkscape.Inkscape	org.inkscape.Inkscape
+Insomnia.Insomnia	rest.insomnia.Insomnia
+KDE.Kdenlive	org.kde.kdenlive
+KDE.Krita	org.kde.krita
+KeePassXCTeam.KeePassXC	org.keepassxc.KeePassXC
+Microsoft.Edge	com.microsoft.Edge
+Microsoft.Office	org.libreoffice.LibreOffice	LibreOffice
+Microsoft.Teams	com.github.IsmaelMartinez.teams_for_linux	Teams for Linux
+Microsoft.VisualStudioCode	com.visualstudio.code
+Mozilla.Firefox	org.mozilla.firefox
+Mozilla.Thunderbird	org.mozilla.Thunderbird
+Musescore.Musescore	org.musescore.MuseScore
+Notepad++.Notepad++	org.kde.kate	Kate
+Obsidian.Obsidian	md.obsidian.Obsidian
+OBSProject.OBSStudio	com.obsproject.Studio
+OpenShot.OpenShot	org.openshot.OpenShot
+OpenWhisperSystems.Signal	org.signal.Signal
+Postman.Postman	com.getpostman.Postman
+PrismLauncher.PrismLauncher	org.prismlauncher.PrismLauncher
+qBittorrent.qBittorrent	org.qbittorrent.qBittorrent
+SlackTechnologies.Slack	com.slack.Slack
+Spotify.Spotify	com.spotify.Client
+Telegram.TelegramDesktop	org.telegram.desktop
+TheDocumentFoundation.LibreOffice	org.libreoffice.LibreOffice
+Valve.Steam	com.valvesoftware.Steam
+VideoLAN.VLC	org.videolan.VLC
+VSCodium.VSCodium	com.vscodium.codium
+Zoom.Zoom	us.zoom.Zoom

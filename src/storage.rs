@@ -49,6 +49,11 @@ pub fn parse(spec: &str) -> Result<String> {
     folder(spec)
 }
 
+/// Whether a path in a backup comes from Windows.
+pub fn is_windows_path(path: &str) -> bool {
+    starts_with_drive(path) || path.starts_with(r"\\")
+}
+
 /// True for `E:` and anything after it.
 fn starts_with_drive(s: &str) -> bool {
     let b = s.as_bytes();

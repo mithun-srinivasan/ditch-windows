@@ -111,7 +111,9 @@ impl Module for Fonts {
                 p.existing += 1;
             }
         }
-        if !platform::is_elevated() && saved.iter().any(|f| f.scope == Scope::System) {
+        if cfg!(windows)
+            && !platform::is_elevated()
+            && saved.iter().any(|f| f.scope == Scope::System) {
             p.notes.push(
                 "Installed for you only; run as administrator to install for everyone".into(),
             );

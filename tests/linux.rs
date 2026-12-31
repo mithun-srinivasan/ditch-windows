@@ -1,0 +1,154 @@
+//! Moving from Windows to Linux: restores a Windows-style backup with the real
+//! program. The desktop's tools are replaced by scripts that note their use.
+#![cfg(target_os = "linux")]
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::process::Command;
+
+use anyhow::Result;
+use ditch_windows::engine::{Engine, ModulePreview, SecretDir};
+use ditch_windows::manifest::ModuleStatus;
+use ditch_windows::modules::{Captured, Module, Restored, wifi};
+use ditch_windows::{demo, restic};
+
+/// Saves fixed files, as a module would have written them on Windows.
+struct FromWindows(&'static str, &'static [(&'static str, &'static str)]);
+
+impl Module for FromWindows {
+    fn name(&self) -> &'static str {
+        self.0
+    }
+    fn backup(&self, e: &Engine, id: &str, dir: &Path) -> Result<Captured> {
+        if self.0 == "wifi" {
+            let secret = SecretDir::new(e)?;
+            for (name, text) in self.1 {
+                fs::write(secret.path().join(name), text)?;
+            }
+            return wifi::store(e, id, dir, &secret);
+        }
+        for (name, text) in self.1 {
+            let path = dir.join(name);
+            fs::create_dir_all(path.parent().unwrap())?;
+            fs::write(path, text)?;
+        }
+        Ok(Captured::default())
+    }
+    fn preview(&self, _: &Engine, _: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
+        Ok(ModulePreview::default())
+    }
+    fn restore(&self, _: &Engine, _: &Path, _: &ModuleStatus) -> Result<Restored> {
+        Ok(Restored::default())
+    }
+}
+
+/// What Windows exports for a network with a password.
+const NETWORK: &str = r#"<?xml version="1.0"?><WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1"><name>Home</name><SSIDConfig><SSID><name>Home</name></SSID></SSIDConfig><MSM><security><authEncryption><authentication>WPA2PSK</authentication></authEncryption><sharedKey><protected>false</protected><keyMaterial>secret pass</keyMaterial></sharedKey></security></MSM></WLANProfile>"#;
+
+#[test]
+fn a_windows_backup_is_restored_on_linux() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path();
+    let binary = restic::find("").expect("restic is needed for these tests");
+    let mut e = demo::engine(base, binary.clone(), Box::new(|_| {})).unwrap();
+    e.modules = vec![
+        Box::new(FromWindows(
+            "winget",
+            &[
+                (
+                    "apps.json",
+                    r#"{"Sources":[{"Packages":[{"PackageIdentifier":"VideoLAN.VLC","Version":"3"},{"PackageIdentifier":"Microsoft.Office"}],"SourceDetails":{"Name":"winget"}}]}"#,
+                ),
+                (
+                    "inventory.json",
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","manual":[{"name":"Old Game","install_source":"manual"}]}"#,
+                ),
+            ],
+        )),
+        Box::new(FromWindows("wifi", &[("Home.xml", NETWORK)])),
+        Box::new(FromWindows(
+            "fonts",
+            &[
+                (
+                    "fonts.json",
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","fonts":[{"display_name":"Demo (TrueType)","file_name":"Demo.ttf","backup_file":"files/0000-Demo.ttf","scope":"system"}]}"#,
+                ),
+                ("files/0000-Demo.ttf", "font"),
+            ],
+        )),
+        Box::new(FromWindows(
+            "theme",
+            &[
+                (
+                    "theme.json",
+                    r#"{"captured_at":"2026-01-02T03:04:05Z","theme":{"wallpaper":"C:\\w.jpg","apps_use_light_theme":0,"accent_color":4292114432},"wallpaper_file":"assets/wallpaper.jpg"}"#,
+                ),
+                ("assets/wallpaper.jpg", "picture"),
+            ],
+        )),
+    ];
+    let names = ["winget", "wifi", "fonts", "theme"].map(String::from);
+    let manifest = e.backup(&names).unwrap();
+    assert!(!manifest.partial, "{manifest:?}");
+
+    // Stand-ins that write down how they were called.
+    let bin = base.join("bin");
+    fs::create_dir(&bin).unwrap();
+    let log = base.join("calls.log");
+    for tool in ["nmcli", "flatpak", "gsettings", "fc-cache"] {
+        let path = bin.join(tool);
+        // `nmcli connection show` fails while the network is unknown.
+        let text = format!(
+            "#!/bin/sh\necho \"{tool} $*\" >> '{}'\n[ \"$2\" != show ]\n",
+            log.display()
+        );
+        fs::write(&path, text).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let home = base.join("new home");
+    fs::create_dir(&home).unwrap();
+    let run = |args: &[&str]| {
+        let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+        let out = Command::new(env!("CARGO_BIN_EXE_ditch-windows"))
+            .args(args)
+            .args(["--repo", &e.restic.repo])
+            .env("PATH", path)
+            .env("HOME", &home)
+            .env("RESTIC_PASSWORD", demo::PASSPHRASE)
+            .env("DITCH_RESTIC_BINARY", &binary)
+            .env("DITCH_WINDOWS_HOME", home.join("state"))
+            .env("XDG_CURRENT_DESKTOP", "ubuntu:GNOME")
+            .env_remove("XDG_DATA_HOME")
+            .env_remove("USERPROFILE")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let errors = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(0), "{text}\n{errors}");
+        text
+    };
+
+    let preview = run(&["restore"]);
+    assert!(preview.contains("1 app to install from Flathub"), "{preview}");
+    assert!(preview.contains("2 apps without a match"), "{preview}");
+    assert!(!log.exists(), "the preview changed something");
+
+    run(&["restore", "--apply", "--yes"]);
+    let calls = fs::read_to_string(&log).unwrap();
+    for want in [
+        "flatpak install --user --noninteractive --or-update flathub org.videolan.VLC",
+        "nmcli connection add type wifi con-name Home ssid Home wifi-sec.key-mgmt wpa-psk wifi-sec.psk secret pass",
+        "gsettings set org.gnome.desktop.interface color-scheme prefer-dark",
+        "gsettings set org.gnome.desktop.interface accent-color blue",
+        "new%20home/state/restored/wallpaper.jpg",
+        "fc-cache -f",
+    ] {
+        assert!(calls.contains(want), "missing: {want}\n{calls}");
+    }
+    assert!(!calls.contains("libreoffice"), "a replacement was installed");
+    assert!(home.join(".local/share/fonts/Demo.ttf").is_file());
+    let list = fs::read_to_string(home.join("state/restored/apps-on-linux.md")).unwrap();
+    assert!(list.contains("try LibreOffice"), "{list}");
+    assert!(list.contains("Old Game"), "{list}");
+}

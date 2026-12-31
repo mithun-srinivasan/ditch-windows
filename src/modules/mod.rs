@@ -3,6 +3,7 @@
 pub mod apps;
 pub mod default_apps;
 pub mod files;
+pub mod flatpak;
 pub mod fonts;
 pub mod theme;
 pub mod wifi;
@@ -67,6 +68,16 @@ pub fn all() -> Vec<Box<dyn Module>> {
         Box::new(theme::ThemeModule),
         Box::new(files::Files),
     ]
+}
+
+/// The modules that can save something on this system. Linux is where people
+/// arrive, so there only files can be backed up.
+pub fn savable() -> &'static [&'static str] {
+    if cfg!(windows) {
+        &MODULE_NAMES
+    } else {
+        &["files"]
+    }
 }
 
 /// Name and one-line description for menus.

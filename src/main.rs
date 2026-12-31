@@ -378,7 +378,9 @@ fn passphrase() -> Result<(String, bool)> {
 fn backup(repo: &Repo, profile: Option<&str>, only: &[String]) -> Result<ExitCode> {
     let engine = connect_or_create(repo, profile, true)?;
     let enabled = if only.is_empty() {
-        engine.profile.enabled_modules.clone()
+        let mut names = engine.profile.enabled_modules.clone();
+        names.retain(|name| modules::savable().contains(&name.as_str()));
+        names
     } else {
         only.to_vec()
     };

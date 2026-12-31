@@ -1,5 +1,6 @@
 //! The small amount of Windows state that ditch-windows reads and writes.
-//! Other platforms get stubs so the engine and demo can run in CI.
+//! `platform_linux.rs` has the same functions for people who move to Linux. It
+//! can put things back, but only Windows can be backed up in full.
 
 use std::path::PathBuf;
 
@@ -105,6 +106,10 @@ pub fn hostname() -> String {
     ["COMPUTERNAME", "HOSTNAME"]
         .iter()
         .find_map(|k| std::env::var(k).ok())
+        // Linux keeps it in a file; shells do not pass HOSTNAME on.
+        .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty())
         .unwrap_or_else(|| "unknown".into())
 }
 
@@ -534,64 +539,8 @@ mod imp {
 
 /// Stand-ins for other systems, so that the demo and the tests run there.
 #[cfg(not(windows))]
-mod imp {
-    use std::path::{Path, PathBuf};
-
-    use anyhow::{Result, bail};
-
-    use super::{Font, Program, Scope, Theme};
-
-    /// Always false.
-    pub fn is_elevated() -> bool {
-        false
-    }
-    /// Always 0.
-    pub fn windows_build() -> u32 {
-        0
-    }
-    /// Always empty.
-    pub fn installed_programs() -> Vec<Program> {
-        Vec::new()
-    }
-    /// Always `None`, so folders are looked up in the home folder.
-    pub fn known_folder(_: &str) -> Option<PathBuf> {
-        None
-    }
-    /// Always `None`.
-    pub fn font_dir(_: Scope) -> Option<PathBuf> {
-        None
-    }
-    /// Always an error.
-    pub fn fonts(_: Scope) -> Result<Vec<Font>> {
-        bail!("fonts can only be captured on Windows")
-    }
-    /// Always false.
-    pub fn ships_with_windows(_: &Path) -> bool {
-        false
-    }
-    /// Always an error.
-    pub fn register_font(_: &str, _: &Path, _: Scope) -> Result<()> {
-        bail!("fonts can only be restored on Windows")
-    }
-    /// Does nothing.
-    pub fn announce_fonts() {}
-    /// Always an error.
-    pub fn read_theme() -> Result<Theme> {
-        bail!("the theme can only be captured on Windows")
-    }
-    /// Always an error.
-    pub fn apply_theme(_: &Theme) -> Result<()> {
-        bail!("the theme can only be restored on Windows")
-    }
-    /// Always empty.
-    pub fn default_apps() -> Vec<(String, String)> {
-        Vec::new()
-    }
-    /// Always `None`.
-    pub fn program_name(_: &str) -> Option<String> {
-        None
-    }
-}
+#[path = "platform_linux.rs"]
+mod imp;
 
 #[cfg(test)]
 mod tests {

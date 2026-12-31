@@ -653,7 +653,7 @@ impl App {
                 let all: Vec<String> = if self.demo {
                     enabled.clone()
                 } else {
-                    modules::MODULE_NAMES.map(String::from).to_vec()
+                    modules::savable().iter().map(|s| s.to_string()).collect()
                 };
                 self.picks = all
                     .into_iter()

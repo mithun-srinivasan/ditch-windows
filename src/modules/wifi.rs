@@ -4,6 +4,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
@@ -75,6 +76,9 @@ impl Module for Wifi {
         let Some((_secret, files)) = fetch(e, status)? else {
             return Ok(result);
         };
+        if !cfg!(windows) {
+            return add_with_nmcli(&files);
+        }
         let scope = if platform::is_elevated() {
             "user=all"
         } else {
@@ -179,6 +183,105 @@ pub fn fetch(e: &Engine, status: &ModuleStatus) -> Result<Option<(SecretDir, Vec
     Ok(Some((secret, files)))
 }
 
+/// What Linux needs to know about a network.
+#[derive(Debug, Default, PartialEq)]
+struct Network {
+    /// The name that the network sends out.
+    ssid: String,
+    /// Windows' name for the kind of security, such as `WPA2PSK`.
+    security: String,
+    /// The password. `None` when it is missing or tied to the old PC.
+    key: Option<String>,
+    /// True when the network does not announce itself.
+    hidden: bool,
+}
+
+/// Reads one exported profile.
+fn read_network(path: &Path) -> Result<Network> {
+    let text = fs::read_to_string(path)?;
+    let doc = roxmltree::Document::parse(text.trim_start_matches('\u{feff}'))?;
+    let find = |tag: &str| {
+        doc.descendants()
+            .find(|n| n.tag_name().name() == tag)
+            .and_then(|n| n.text())
+            .map(|t| t.to_string())
+    };
+    // The profile has a name of its own; the network's is inside <SSID>.
+    let ssid = doc
+        .descendants()
+        .find(|n| n.tag_name().name() == "SSID")
+        .and_then(|n| n.children().find(|c| c.tag_name().name() == "name"))
+        .and_then(|n| n.text())
+        .map(String::from)
+        .or_else(|| find("name"))
+        .context("no name")?;
+    Ok(Network {
+        ssid,
+        security: find("authentication").unwrap_or_default(),
+        key: find("keyMaterial").filter(|_| find("protected").as_deref() != Some("true")),
+        hidden: find("nonBroadcast").as_deref() == Some("true"),
+    })
+}
+
+/// The `nmcli` arguments that add a network, or why it has to be added by hand.
+fn nmcli_args(n: &Network) -> Result<Vec<String>> {
+    let kind = match n.security.as_str() {
+        "open" => None,
+        "WPAPSK" | "WPA2PSK" => Some("wpa-psk"),
+        "WPA3SAE" => Some("sae"),
+        other => bail!("{other} security has to be set up by hand"),
+    };
+    let mut args: Vec<String> = ["connection", "add", "type", "wifi", "con-name", &n.ssid]
+        .into_iter()
+        .chain(["ssid", &n.ssid])
+        .map(String::from)
+        .collect();
+    if n.hidden {
+        args.extend(["802-11-wireless.hidden".into(), "yes".into()]);
+    }
+    if let Some(kind) = kind {
+        let key = n.key.clone().context("its password was not saved")?;
+        args.extend(["wifi-sec.key-mgmt".into(), kind.into()]);
+        args.extend(["wifi-sec.psk".into(), key]);
+    }
+    Ok(args)
+}
+
+/// Adds the networks to NetworkManager, which most desktops use.
+fn add_with_nmcli(files: &[PathBuf]) -> Result<Restored> {
+    let nmcli = proc::which("nmcli")
+        .context("NetworkManager was not found, so the networks have to be added by hand")?;
+    let run = |args: &[String]| proc::run(Command::new(&nmcli).args(args), |_| true);
+    let mut result = Restored::default();
+    let (mut added, mut known) = (0, 0);
+    for file in files {
+        let (name, _) = read_profile(file);
+        let outcome = read_network(file).and_then(|network| {
+            let show = ["connection", "show", "id", &network.ssid].map(String::from);
+            // NetworkManager would happily add the same network twice.
+            if run(&show)?.ok() {
+                known += 1;
+                return Ok(());
+            }
+            let out = run(&nmcli_args(&network)?)?;
+            if !out.ok() {
+                bail!("{}", out.message());
+            }
+            added += 1;
+            Ok(())
+        });
+        match outcome {
+            Err(e) if e.is::<proc::Cancelled>() => return Err(e),
+            Err(e) => result.warnings.push(format!("{name}: {e:#}")),
+            Ok(()) => {}
+        }
+    }
+    result
+        .notes
+        .push(format!("{} added, {known} already there", count(added, "network")));
+    Ok(result)
+}
+
 /// The exported `.xml` files in a folder, sorted.
 fn profiles_in(dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<_> = WalkDir::new(dir)
@@ -218,6 +321,27 @@ fn parse_profile(path: &Path) -> Result<(String, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn translates_networks_for_linux() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.xml");
+        fs::write(&file, r#"<WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1"><name>Home 2</name><SSIDConfig><SSID><hex>486F6D65</hex><name>Home</name></SSID><nonBroadcast>true</nonBroadcast></SSIDConfig><MSM><security><authEncryption><authentication>WPA2PSK</authentication></authEncryption><sharedKey><protected>false</protected><keyMaterial>pass word</keyMaterial></sharedKey></security></MSM></WLANProfile>"#).unwrap();
+        let network = read_network(&file).unwrap();
+        assert_eq!(
+            nmcli_args(&network).unwrap().join("|"),
+            "connection|add|type|wifi|con-name|Home|ssid|Home|802-11-wireless.hidden|yes|wifi-sec.key-mgmt|wpa-psk|wifi-sec.psk|pass word"
+        );
+        let with = |security: &str, key: Option<&str>| Network {
+            ssid: "x".into(),
+            security: security.into(),
+            key: key.map(String::from),
+            hidden: false,
+        };
+        assert!(nmcli_args(&with("open", None)).is_ok());
+        assert!(nmcli_args(&with("WPA2PSK", None)).is_err());
+        assert!(nmcli_args(&with("WPA2", None)).is_err(), "company network");
+    }
 
     #[test]
     fn reads_name_and_password_state() {

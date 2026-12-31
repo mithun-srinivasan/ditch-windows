@@ -1,4 +1,4 @@
-//! Installed programs, through winget.
+//! Installed programs, through winget. On Linux, [`flatpak`] installs them.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::{Captured, Module, Restored};
+use super::{Captured, Module, Restored, flatpak};
 use crate::engine::{Engine, ModulePreview};
 use crate::manifest::ModuleStatus;
 use crate::platform::{self, Program};
@@ -160,6 +160,9 @@ impl Module for Apps {
     fn preview(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<ModulePreview> {
         let export: Export = util::read_json(&dir.join("apps.json"))?;
         let inventory: Inventory = util::read_json(&dir.join("inventory.json"))?;
+        if !cfg!(windows) {
+            return Ok(flatpak::preview(&ids(&export), inventory.manual.len()));
+        }
         let packages: usize = export.sources.iter().map(|s| s.packages.len()).sum();
         let mut notes = vec![if e.config.pin_app_versions {
             "Installs the exact versions from the backup".to_string()
@@ -182,6 +185,12 @@ impl Module for Apps {
     /// Writes the checklist first, so that it is there even if winget fails,
     /// then lets winget install the rest.
     fn restore(&self, e: &Engine, dir: &Path, _: &ModuleStatus) -> Result<Restored> {
+        if !cfg!(windows) {
+            let export: Export = util::read_json(&dir.join("apps.json"))?;
+            let inventory: Inventory = util::read_json(&dir.join("inventory.json"))?;
+            let manual: Vec<_> = inventory.manual.into_iter().map(|a| a.name).collect();
+            return flatpak::restore(e, &ids(&export), &manual);
+        }
         let mut result = Restored::default();
         let list = paths::restored_dir().join("apps-to-install-by-hand.md");
         fs::read(dir.join("manual-reinstall.md"))
@@ -229,6 +238,15 @@ impl Module for Apps {
         }
         Ok(result)
     }
+}
+
+/// The winget ids in an export.
+fn ids(export: &Export) -> Vec<String> {
+    export
+        .sources
+        .iter()
+        .flat_map(|s| s.packages.iter().map(|p| p.id.clone()))
+        .collect()
 }
 
 /// Drops winget's spinner and progress bar frames.

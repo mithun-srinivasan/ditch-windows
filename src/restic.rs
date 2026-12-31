@@ -20,6 +20,10 @@ const VERSION: &str = "0.19.1";
 /// Published by the restic project for `restic_0.19.1_windows_amd64.zip`.
 const WINDOWS_AMD64_SHA256: &str =
     "da948ad707ed690426473aaba2046cd61f8f90f6f0e7dab6be0d5796531de67d";
+/// The same for `restic_0.19.1_linux_amd64.bz2`.
+const LINUX_AMD64_SHA256: &str = "f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c";
+/// The same for `restic_0.19.1_linux_arm64.bz2`.
+const LINUX_ARM64_SHA256: &str = "a5f64aaab53d51e311fa3829124c5b703f2d14cf187d8640b6be3b2b49376465";
 /// Older releases lack the exit codes and options used here.
 const MINIMUM: (u32, u32) = (0, 19);
 
@@ -299,8 +303,10 @@ impl Restic {
         }
         #[cfg(windows)]
         reset_permissions(target_dir)?;
-        #[cfg(not(windows))]
-        let _ = target_dir;
+        #[cfg(unix)]
+        if storage::is_windows_path(source) {
+            normal_permissions(target_dir)?;
+        }
         Ok(())
     }
 
@@ -388,6 +394,30 @@ fn reset_permissions(dir: &Path) -> Result<()> {
     }
     // Files that stay unreadable are reported one by one when they are moved.
     icacls(&["/reset"])?;
+    Ok(())
+}
+
+/// Changes the permissions of one file or folder.
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode))
+        .with_context(|| format!("set the permissions of {}", path.display()))
+}
+
+/// Windows has no Unix permissions, so restic records that everyone may write.
+/// Give files from Windows the usual ones: only you may change them.
+#[cfg(unix)]
+fn normal_permissions(dir: &Path) -> Result<()> {
+    for entry in walkdir::WalkDir::new(dir).min_depth(1) {
+        let entry = entry?;
+        let kind = entry.file_type();
+        if kind.is_dir() {
+            set_mode(entry.path(), 0o755)?;
+        } else if kind.is_file() {
+            set_mode(entry.path(), 0o644)?;
+        }
+    }
     Ok(())
 }
 
@@ -508,17 +538,19 @@ pub fn ensure(explicit: &str, status: &dyn Fn(String)) -> Result<PathBuf> {
 /// Downloads the pinned restic and installs it only when its checksum matches
 /// the one built into this program.
 fn install(status: &dyn Fn(String)) -> Result<PathBuf> {
-    let os = match std::env::consts::OS {
-        "windows" => "windows",
-        // Other platforms publish .bz2 files and have package managers.
+    let (build, checksum) = match (std::env::consts::OS, std::env::consts::ARCH) {
+        // restic has no Windows ARM build; Windows 11 runs the x64 one.
+        ("windows", _) => ("windows_amd64.zip", WINDOWS_AMD64_SHA256),
+        // Many distributions package a restic that is too old.
+        ("linux", "x86_64") => ("linux_amd64.bz2", LINUX_AMD64_SHA256),
+        ("linux", "aarch64") => ("linux_arm64.bz2", LINUX_ARM64_SHA256),
         _ => bail!(
             "install restic {}.{} or newer with your package manager",
             MINIMUM.0,
             MINIMUM.1
         ),
     };
-    // restic has no Windows ARM build; Windows 11 runs the x64 one.
-    let asset = format!("restic_{VERSION}_{os}_amd64.zip");
+    let asset = format!("restic_{VERSION}_{build}");
     let url = format!("https://github.com/restic/restic/releases/download/v{VERSION}/{asset}");
     status(format!("Downloading restic {VERSION}"));
     let dir = tempfile::tempdir()?;
@@ -544,12 +576,24 @@ fn install(status: &dyn Fn(String)) -> Result<PathBuf> {
         bail!("could not download restic: {}", out.message());
     }
     let data = fs::read(&archive)?;
-    if util::sha256(&data) != WINDOWS_AMD64_SHA256 {
+    if util::sha256(&data) != checksum {
         bail!("the restic download does not match its published checksum, so it was not installed");
     }
-    let binary = unpack(&data)?;
+    let binary = if build.ends_with(".zip") {
+        unpack(&data)?
+    } else {
+        // Every distribution has bzip2. It replaces the file by the program.
+        let out = proc::run(Command::new("bzip2").arg("-d").arg(&archive), |_| false)
+            .context("install bzip2 to unpack restic")?;
+        if !out.ok() {
+            bail!("could not unpack restic: {}", out.message());
+        }
+        fs::read(archive.with_extension(""))?
+    };
     let target = managed_binary();
     util::write_atomic(&target, &binary)?;
+    #[cfg(unix)]
+    set_mode(&target, 0o755)?;
     status(format!(
         "Checksum verified, installed to {}",
         target.display()
@@ -582,6 +626,21 @@ mod tests {
         assert_eq!(snapshot_path(r"C:\Users\me\Docs"), "/C/Users/me/Docs");
         assert_eq!(snapshot_path(r"D:\"), "/D");
         assert_eq!(snapshot_path("/home/me/"), "/home/me");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn files_from_windows_are_not_writable_by_everyone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("sub/a.txt");
+        fs::create_dir(dir.path().join("sub")).unwrap();
+        fs::write(&file, "x").unwrap();
+        set_mode(&file, 0o666).unwrap();
+        normal_permissions(dir.path()).unwrap();
+        let mode = |p: &Path| p.metadata().unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&file), 0o644);
+        assert_eq!(mode(&dir.path().join("sub")), 0o755);
     }
 
     #[test]

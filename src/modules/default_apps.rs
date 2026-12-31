@@ -76,7 +76,11 @@ impl Module for DefaultApps {
         let associations = load(dir)?;
         Ok(ModulePreview {
             details: format!("checklist of {}", count(associations.len(), "choice")),
-            notes: vec!["Windows only lets you change these yourself, in Settings".into()],
+            notes: vec![if cfg!(windows) {
+                "Windows only lets you change these yourself, in Settings".into()
+            } else {
+                "A reminder of what you used; Linux has its own apps".into()
+            }],
             ..Default::default()
         })
     }
@@ -86,10 +90,14 @@ impl Module for DefaultApps {
         let path = paths::restored_dir().join("default-apps.md");
         util::write_atomic(&path, checklist(&load(dir)?).as_bytes())?;
         Ok(Restored {
-            notes: vec![format!(
-                "Open Settings > Apps > Default apps and follow {}",
-                path.display()
-            )],
+            notes: vec![if cfg!(windows) {
+                format!(
+                    "Open Settings > Apps > Default apps and follow {}",
+                    path.display()
+                )
+            } else {
+                format!("What opened which file on Windows: {}", path.display())
+            }],
             ..Default::default()
         })
     }
