@@ -53,7 +53,8 @@ Remove-Item $fontFile, $wall
 Ditch restore
 Check ($code -eq 0) 'preview works'
 Check ((Get-Content "$docs\report.txt") -eq 'edited later') 'preview changes nothing'
-Ditch restore --apply --yes --only files,fonts,theme,default-apps
+# Quoted: the function above would split a bare list into separate arguments.
+Ditch restore --apply --yes --only 'files,fonts,theme,default-apps'
 Check ($code -eq 0) "restore succeeds (exit code $code)"
 Check ((Get-Content "$docs\report.txt") -eq 'original') 'file restored'
 Check ((Get-Content "$docs\report.txt.bak") -eq 'edited later') 'edited file kept as .bak'
@@ -72,3 +73,5 @@ Check (-not (Get-ChildItem "$env:APPDATA\ditch-windows\tmp")) 'no temporary file
 $env:RESTIC_PASSWORD = 'wrong'
 Ditch list
 Check ($code -eq 1) 'wrong passphrase is refused'
+# The refusal above leaves exit code 1 behind, which would fail the CI step.
+exit 0
