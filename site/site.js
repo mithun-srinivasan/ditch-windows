@@ -125,6 +125,25 @@ for (const command of commands) {
   });
 }
 
+// Nobody installs this on a phone, so phones offer to pass the page on. Where
+// sharing is not supported, the address is copied instead.
+const send = document.querySelector(".send");
+send.addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: document.title, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      const label = send.textContent;
+      send.textContent = t("copied");
+      setTimeout(() => (send.textContent = label), 2000);
+    }
+  } catch {
+    // The person closed the share sheet. Nothing to do.
+  }
+});
+
 /** Shows the whole page in the chosen language. */
 function translate() {
   document.documentElement.lang = language.value;

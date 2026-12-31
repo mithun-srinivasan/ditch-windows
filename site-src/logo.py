@@ -3,8 +3,8 @@
     python3 site-src/logo.py        # from the project folder
 
 Edit the numbers here, never the .svg files. All shapes share one coordinate
-system of about 850 units. assets/icon.ico is drawn separately and still shows an
-earlier crown.
+system of about 850 units. Afterwards, run site-src/icon.py for the icon of the
+program.
 """
 
 K='#1b1a22'
