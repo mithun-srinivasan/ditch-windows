@@ -697,10 +697,14 @@ mod tests {
                 r#"{{"message_type":"error","error":{{"message":"{text}"}},"during":"restore","item":"{item}"}}"#
             )
         };
-        let end = r#"{"message_type":"exit_error","code":1,"message":"Fatal: There were 3 errors"}"#;
+        let end =
+            r#"{"message_type":"exit_error","code":1,"message":"Fatal: There were 3 errors"}"#;
         let text = [
             error("/sub", "failed to restore timestamp of '/x/sub': denied"),
-            error("/timestamp.txt", "open /x/timestamp.txt: file name too long"),
+            error(
+                "/timestamp.txt",
+                "open /x/timestamp.txt: file name too long",
+            ),
             error("/timestamp.txt", "a second problem with the same file"),
             end.to_string(),
         ]
