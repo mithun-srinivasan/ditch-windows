@@ -13,7 +13,7 @@ Only two things matter for getting your PC back: **the repository** and **your p
 | restic, if ditch-windows downloaded it | `%APPDATA%\ditch-windows\bin\` | No | No |
 | Temporary files | `%APPDATA%\ditch-windows\tmp\`, removed after each run | No | No |
 
-Set `DITCH_WINDOWS_HOME` to use a different folder than `%APPDATA%\ditch-windows`. Backup records contain app and folder counts, your PC name and your user name. Logs can contain file names and Wi-Fi network names, never passwords.
+On Linux, read `~/.config/ditch-windows` for `%APPDATA%\ditch-windows`. Set `DITCH_WINDOWS_HOME` to use a different folder. Backup records contain app and folder counts, your PC name and your user name. Logs can contain file names and Wi-Fi network names, never passwords.
 
 Keep the `restored` folder while you use a restored wallpaper: Windows loads it from there.
 

@@ -1,16 +1,16 @@
 const boxes = [
-  ["Files", "Documents, Desktop, Pictures and Downloads, or any folders you list. Unchanged data is stored only once, so later backups are quick.", "Into the same folders, even if Windows keeps them somewhere new, such as inside OneDrive."],
-  ["Apps", "Every app winget can reinstall, plus a list of the ones it cannot.", "winget installs the latest versions for you. The rest becomes a checklist to tick off."],
-  ["Wi-Fi", "Your saved networks and their passwords. They are stored only inside the encrypted backup.", "Added back to Windows, so the new install connects by itself."],
-  ["Fonts", "Fonts you or your apps added. The ones that come with Windows are skipped.", "Installed and registered. Run as administrator to install them for everyone on the PC."],
-  ["Theme", "Wallpaper, accent color, and light or dark mode.", "Applied right away. No other registry settings are touched."],
-  ["Defaults", "Which app opens which link and file type.", "As a checklist. Windows only lets you change these yourself, in Settings."],
+  ["Files", "Documents, Desktop, Pictures and Downloads, or any folders you list. Unchanged data is stored only once.", "Into the same folders, even if your Linux calls them Dokumente or Descargas.", "Into the same folders, even if Windows moved them into OneDrive."],
+  ["Apps", "Every app winget can reinstall, plus a list of the ones it cannot.", "From Flathub, if the same app is there. The rest becomes a checklist with suggestions.", "winget installs the latest versions. The rest becomes a checklist."],
+  ["Wi-Fi", "Your saved networks and their passwords. They are stored only inside the encrypted backup.", "Added to NetworkManager, which most desktops use.", "Added back to Windows, ready to connect."],
+  ["Fonts", "Fonts you or your apps added. The ones that come with Windows are skipped.", "Installed for you, in every app.", "Installed and registered."],
+  ["Theme", "Wallpaper, accent color, and light or dark mode.", "Applied on GNOME and KDE Plasma. Cinnamon gets the wallpaper.", "Applied right away."],
+  ["Defaults", "Which app opens which link and file type.", "As a list of what you used. Linux has its own apps for most of it.", "As a checklist. Windows only lets you change these yourself."],
 ];
 
 const list = document.querySelector(".boxes");
 const slips = document.querySelector(".slips");
 
-boxes.forEach(([name, saved, back], i) => {
+boxes.forEach(([name, saved, linux, windows], i) => {
   list.insertAdjacentHTML("beforeend", `
     <button class="box" type="button" role="tab" id="box-${i}" aria-controls="slip-${i}" aria-label="${name}">
       <svg viewBox="0 -34 140 142" aria-hidden="true">
@@ -26,7 +26,8 @@ boxes.forEach(([name, saved, back], i) => {
     <div class="slip" role="tabpanel" id="slip-${i}" aria-labelledby="box-${i}" tabindex="0">
       <h3 class="which">${name}</h3>
       <div><h3>What goes in</h3><p>${saved}</p></div>
-      <div><h3>How it comes back</h3><p>${back}</p></div>
+      <div><h3>On Linux</h3><p>${linux}</p></div>
+      <div><h3>On a fresh Windows</h3><p>${windows}</p></div>
     </div>`);
 });
 
@@ -50,15 +51,17 @@ list.addEventListener("keydown", (e) => {
 });
 open(0);
 
-const copy = document.getElementById("copy");
-copy.addEventListener("click", async () => {
-  const cmd = document.getElementById("cmd");
-  try {
-    await navigator.clipboard.writeText(cmd.textContent);
-    copy.textContent = "Copied";
-    setTimeout(() => (copy.textContent = "Copy"), 2000);
-  } catch {
-    // Clipboard access is blocked: select the text so Ctrl+C works.
-    getSelection().selectAllChildren(cmd);
-  }
-});
+for (const command of document.querySelectorAll(".command")) {
+  const code = command.querySelector("code");
+  const copy = command.querySelector("button");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copy.textContent = "Copied";
+      setTimeout(() => (copy.textContent = "Copy"), 2000);
+    } catch {
+      // Clipboard access is blocked: select the text so Ctrl+C works.
+      getSelection().selectAllChildren(code);
+    }
+  });
+}

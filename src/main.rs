@@ -16,7 +16,7 @@ use ditch_windows::restore_files::Choice;
 use ditch_windows::util::{count, human_bytes};
 use ditch_windows::{demo, modules, paths, proc, storage, tui};
 
-/// Pack up Windows. Put it back.
+/// Leave Windows for Linux and keep your stuff.
 #[derive(Parser)]
 #[command(
     version,

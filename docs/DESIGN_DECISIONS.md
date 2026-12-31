@@ -2,6 +2,30 @@
 
 The choices that shaped ditch-windows, what else was possible, and what each one costs. If you want to change one of them, open an issue first.
 
+## Translate while restoring, not while saving
+
+**Why.** On Windows, nobody knows yet which Linux it will be. A backup therefore keeps what Windows said, and each restore translates it. When the list of apps grows, old backups benefit too, and the same backup still restores Windows.
+
+**It costs** a list of matching apps that somebody has to maintain.
+
+## Install the same app or nothing
+
+**Why.** Getting LibreOffice when you had Microsoft Office may be a good idea, but it is your decision. Apps that differ are suggested in a checklist.
+
+**It costs** a few minutes with that checklist.
+
+## Use Flatpak for apps on Linux
+
+**Why.** Every distribution has its own package names, but Flathub has one name for all of them, and installing for one user needs no administrator.
+
+**It costs** more disk space, and a setup step where Flatpak is missing.
+
+## Let the English text be the key for translations
+
+**Why.** The code stays readable, a missing translation shows English instead of nothing, and a test can find every text by itself.
+
+**It costs** touching all languages when an English text changes.
+
 ## Let restic store and encrypt
 
 **Why.** Backup formats and encryption are easy to get subtly wrong, and mistakes only show when the data is needed. restic is mature, widely used, and works with many kinds of storage. You can also open your backups [without ditch-windows](STORAGE.md#opening-a-backup-without-ditch-windows).
@@ -70,8 +94,8 @@ The choices that shaped ditch-windows, what else was possible, and what each one
 
 **It costs** one flag, shared by the whole program, for stopping. That is enough as long as one job runs at a time.
 
-## Stand-ins instead of a Windows-only program
+## One program for both systems
 
-**Why.** `platform.rs` has an empty version for other systems. So most contributors can work on the system they have, and the tests on Linux finish in under a minute.
+**Why.** The side that saves and the side that restores share the format, the checks and the interface, so they cannot drift apart. `platform.rs` and `platform_linux.rs` hold what differs, with the same functions in both.
 
 **It costs** keeping two lists of functions in step. The compiler notices when they differ.

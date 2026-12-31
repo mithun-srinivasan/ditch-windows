@@ -3,11 +3,11 @@ name = "ditch-windows"
 version = "0.2.3"
 edition = "2024"
 rust-version = "1.88"
-description = "Pack up Windows. Put it back. Encrypted backup and restore of your apps, Wi-Fi, fonts, theme and files."
+description = "Leave Windows for Linux and keep your stuff: apps, Wi-Fi, fonts, theme and files."
 license = "MIT"
 repository = "https://github.com/mithun-srinivasan/ditch-windows"
 readme = "README.md"
-keywords = ["windows", "backup", "restore", "restic", "tui"]
+keywords = ["windows", "linux", "migration", "backup", "tui"]
 categories = ["command-line-utilities"]
 exclude = ["site/", "docs/", ".github/"]
 

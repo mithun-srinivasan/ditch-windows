@@ -23,7 +23,7 @@
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { background: #fff; color: var(--purple); font: 1.125rem/1.55 Atkinson, system-ui, sans-serif; }
 h1, h2, .which { font-family: Anybody, Impact, sans-serif; text-wrap: balance; }
-h1 { font-weight: 850; font-stretch: 105%; font-size: clamp(2.6rem, 6.4vw, 5.75rem); line-height: .98; letter-spacing: -.03em; }
+h1 { font-weight: 850; font-stretch: 105%; font-size: clamp(2.5rem, 6vw, 5.25rem); line-height: .98; letter-spacing: -.03em; }
 h2 { font-weight: 800; font-stretch: 105%; font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1.08; letter-spacing: -.02em; }
 h3 { font-size: 1.25rem; line-height: 1.3; }
 a { color: inherit; text-underline-offset: .18em; }
@@ -42,12 +42,14 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 
 .hero { background: var(--yellow); padding-top: clamp(1.5rem, 3.5vw, 3rem); padding-bottom: 0; }
-.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
 .intro p { max-width: 60ch; margin: 1.5rem 0 clamp(1.5rem, 3vw, 2.25rem); }
 /* The figure stands on the command. */
-.intro img { display: block; width: auto; height: clamp(20rem, 32vw, 26rem); }
+.intro img { display: block; align-self: end; width: auto; height: clamp(20rem, 32vw, 26rem); }
+.commands { display: grid; gap: .5rem; }
 .command { display: flex; background: var(--purple); color: #fff; border-radius: 6px; overflow: hidden; }
-.command code { flex: 1; min-width: 0; padding: 1.1rem 1.35rem; font-size: 1.05rem; overflow-wrap: anywhere; }
+.command code { flex: 1; min-width: 0; padding: 1.1rem 1rem; font-size: clamp(.9rem, 1.22vw, 1.05rem); overflow-wrap: anywhere; }
+.where { flex: none; width: 9.5rem; padding: 1.1rem 0 1.1rem 1.35rem; font-weight: 750; color: var(--yellow); }
 .command button { font: inherit; font-weight: 700; color: #fff; background: var(--rust); border: 0; min-width: 7.5rem; cursor: pointer; }
 .command button:hover { background: var(--rust-dark); }
 .command button:focus-visible { outline-color: #fff; outline-offset: -6px; }
@@ -78,16 +80,27 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .box text { font: 800 20px Anybody, sans-serif; font-stretch: 90%; fill: #fff; text-anchor: middle; }
 
 .inside { --focus: var(--yellow); background: var(--purple); color: #fff; padding-top: clamp(2.25rem, 4vw, 3.25rem); padding-bottom: clamp(2.5rem, 5vw, 4rem); }
-.slip { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); gap: 1.25rem clamp(1.5rem, 4vw, 4rem); min-height: 9.5rem; align-content: start; }
+.slip { display: grid; grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr)); gap: 1.25rem clamp(1.25rem, 3vw, 2.5rem); min-height: 9.5rem; align-content: start; }
 .slip[hidden] { display: none; }
 .slip h3 { margin-bottom: .3rem; }
 .slip .which { color: var(--yellow); font-weight: 800; font-size: clamp(1.9rem, 3.6vw, 3rem); line-height: 1; }
-.stays { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); gap: .3rem clamp(1.5rem, 4vw, 4rem); margin-top: 2rem; padding-top: 1.5rem; border-top: 2px solid rgb(255 255 255 / .25); }
-.stays p { grid-column: span 2; max-width: 65ch; }
+.stays { display: grid; grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr)); gap: .3rem clamp(1.25rem, 3vw, 2.5rem); margin-top: 2rem; padding-top: 1.5rem; border-top: 2px solid rgb(255 255 255 / .25); }
+.stays p { grid-column: span 3; max-width: 65ch; }
+
+.apps { --focus: #fff; background: var(--green); color: #fff; }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 5vw, 5rem); margin-top: 2rem; }
+.pairs p { margin-top: .3rem; max-width: 46ch; }
+.chips { list-style: none; padding: 0; margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips li { background: #fff; color: var(--green); font-weight: 700; padding: .35rem .8rem; border-radius: 4px; }
+.swaps { margin-top: 1rem; }
+.swaps div { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .55rem 0; border-top: 1px solid rgb(255 255 255 / .35); }
+.swaps dt { font-size: inherit; font-weight: 400; }
+.swaps dd { font-weight: 750; }
 
 .look { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .look p { margin-top: 1rem; }
 .look code { font-size: .95em; font-weight: 600; white-space: nowrap; }
+h1 .nobr { display: inline-block; }
 .nobr { white-space: nowrap; }
 .screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.6rem, 1.16vw, .93rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
 .screen span { padding-block: .25em; }
@@ -101,7 +114,7 @@ figcaption { margin-top: .6rem; font-size: 1rem; }
 .moving li p { margin-top: .4rem; }
 
 .trust dl { margin-top: 2rem; }
-.trust dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .25rem 2rem; padding: 1.2rem 0; border-top: 2px solid var(--purple); }
+.trust dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .25rem 2rem; padding: 1.2rem 0; border-top: 2px solid var(--purple); }
 dt { font-weight: 750; font-size: 1.25rem; }
 dd { max-width: 60ch; }
 dd a:hover { color: var(--rust); }
@@ -115,18 +128,19 @@ footer a { margin-right: 1.25rem; }
   .intro img { height: 15rem; margin: 0 auto; }
   .screen { font-size: clamp(.55rem, 1.75vw, .95rem); }
   .moving ol { grid-template-columns: 1fr 1fr; }
-  .slip { grid-template-columns: 1fr 1fr; }
+  .slip { grid-template-columns: repeat(3, 1fr); }
   .slip .which { grid-column: 1 / -1; }
   .stays { display: block; }
 }
 @media (max-width: 40rem) {
   .command { flex-direction: column; }
+  .where { width: auto; padding-bottom: 0; }
   .command code { font-size: .95rem; }
   .command button { padding: .8rem; }
   /* Two rows, so the upper one gets a shelf of its own. */
   .boxes { grid-template-columns: repeat(3, 1fr); gap: 0; }
   .box:nth-child(-n+3) { border-bottom: 4px solid var(--purple); }
-  .slip, .trust dl div, .moving ol { grid-template-columns: 1fr; }
+  .slip, .pairs, .trust dl > div, .moving ol { grid-template-columns: 1fr; }
   .screen { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) {

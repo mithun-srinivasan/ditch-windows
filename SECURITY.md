@@ -13,6 +13,7 @@ Only the latest release gets fixes.
 
 ## What it does not protect against
 
+- Other people using the same Linux PC while Wi-Fi networks are restored. `nmcli` takes passwords as arguments, which are visible for a moment.
 - Malware running as you, which can read what you can read.
 - A weak or lost passphrase.
 - Recovery of overwritten temporary files from an SSD by someone with physical access. Use BitLocker.

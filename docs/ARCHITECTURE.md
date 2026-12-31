@@ -15,29 +15,26 @@ How ditch-windows works inside, for people who want to change it. If you only wa
 
 ## The big picture
 
-ditch-windows is one Rust program. It decides *what* to save and *how* to put it back. Two proven tools do the heavy work: [restic](https://restic.net) stores and encrypts, and winget installs apps.
+ditch-windows is one Rust program. It decides *what* to save and *how* to put it back. It packs on Windows and unpacks on Linux, or on a fresh Windows. Proven tools do the heavy work: [restic](https://restic.net) stores and encrypts, and Flatpak or winget installs apps.
 
 ```mermaid
 flowchart LR
-    you([You])
-    subgraph pc [Your PC]
-        dw[ditch-windows]
-        win[(Files, registry<br>and Windows tools)]
-        restic[restic]
-        winget[winget]
+    subgraph win [Windows]
+        state[(Files, registry<br>and Windows tools)] --> pack[ditch-windows<br>backup]
     end
     repo[(Encrypted repository<br>USB drive, S3, rclone, SFTP)]
-    catalog[(App catalogs)]
-
-    you -->|commands or full-screen interface| dw
-    dw <-->|reads and applies settings| win
-    dw -->|runs| restic
-    dw -->|runs| winget
-    restic <-->|encrypted data only| repo
-    winget -->|downloads apps| catalog
+    subgraph lin [Linux]
+        unpack[ditch-windows<br>restore] --> desk[(Files, NetworkManager,<br>Flatpak, desktop settings)]
+    end
+    subgraph fresh [Fresh Windows]
+        again[ditch-windows<br>restore] --> state2[(Files, registry,<br>winget)]
+    end
+    pack -->|restic| repo
+    repo -->|restic| unpack
+    repo -->|restic| again
 ```
 
-The program goes online for three things only: to download restic once, to let winget work, and to reach the repository when it is remote.
+The program goes online for three things only: to download restic once, to install apps, and to reach the repository when it is remote.
 
 ## The parts
 
@@ -58,7 +55,7 @@ flowchart TD
     demo["demo.rs<br>made-up modules"]
     place["restore_files.rs<br>places files safely"]
     restic["restic.rs<br>runs restic"]
-    platform["platform.rs<br>registry and Windows API"]
+    platform["platform.rs, platform_linux.rs<br>everything that differs by system"]
     proc["proc.rs<br>runs programs"]
 
     main --> engine
@@ -84,13 +81,16 @@ flowchart TD
 | `src/manifest.rs` | The record stored with each backup |
 | `src/restic.rs` | Finds, installs and runs restic, and explains its errors |
 | `src/restore_files.rs` | Puts files in place without losing existing ones |
-| `src/platform.rs` | Every registry and Windows API access, with stand-ins for other systems |
+| `src/platform.rs` | Every registry and Windows API access |
+| `src/platform_linux.rs` | The same functions for Linux: folders, fonts and desktop settings |
+| `src/modules/flatpak.rs` | Matches Windows apps to Flathub, using `linux_apps.tsv` |
+| `src/lang/` | Translations of the full-screen interface |
 | `src/proc.rs` | Runs other programs, with streamed output and a way to stop them |
 | `src/config.rs`, `src/storage.rs`, `src/paths.rs` | Settings, backup locations, and where things are stored |
 | `src/demo.rs` | Made-up data for the demo and the tests |
 | `src/util.rs` | Hashing, safe paths, atomic writes, formatting |
 
-`platform.rs` is the only file that contains `unsafe` code or Windows calls. That is why everything else can be built and tested on Linux.
+`platform.rs` is the only file that contains `unsafe` code or Windows calls. Everything else is the same program on both systems.
 
 ### The two types to know
 
@@ -212,16 +212,33 @@ sequenceDiagram
 
 `preview` has two jobs. It tells you what a restore would do, and `verify` uses it to find out whether a backup is usable. So it must never write, and it must fail when the data is unusable.
 
-What each module does at the end:
+What each module uses:
 
-| Module | Reads with | Puts back with |
-| --- | --- | --- |
-| `winget` | `winget export`, registry | `winget import`, and a checklist |
-| `default-apps` | registry | a checklist only, because Windows guards these settings with a hash |
-| `wifi` | `netsh wlan export` | `netsh wlan add` |
-| `fonts` | registry, font folders | copies the file, registers it |
-| `theme` | registry | registry, wallpaper API |
-| `files` | restic | restic, then [moves into place](#putting-files-in-place) |
+| Module | Saves with | Restores on Linux with | Restores on Windows with |
+| --- | --- | --- | --- |
+| `winget` | `winget export`, registry | `flatpak install`, and a checklist | `winget import`, and a checklist |
+| `default-apps` | registry | a list | a checklist, because Windows guards these settings with a hash |
+| `wifi` | `netsh wlan export` | `nmcli connection add` | `netsh wlan add` |
+| `fonts` | registry, font folders | copies the file, runs `fc-cache` | copies the file, registers it |
+| `theme` | registry | `gsettings` or the `plasma-apply-…` tools | registry, wallpaper API |
+| `files` | restic | restic, then [moves into place](#putting-files-in-place) | the same |
+
+### Crossing over to Linux
+
+A backup holds what Windows said, in Windows' words. The translation happens while restoring, so old backups benefit when it gets better.
+
+```mermaid
+flowchart LR
+    id["VideoLAN.VLC<br>Microsoft.Office<br>Some.Tool"] --> cat{In linux_apps.tsv?}
+    cat -->|same app| inst[Install from Flathub]
+    cat -->|replacement| sug[Suggest it<br>in the checklist]
+    cat -->|no| list[Put it on<br>the checklist]
+```
+
+- **Apps:** only the *same* app is installed. A replacement such as LibreOffice is your decision.
+- **Files:** Windows has no Unix permissions, so restic would bring files back writable by everyone. `restic.rs` gives them the usual ones, writable only by you.
+- **Folders:** `Documents` may be called `Dokumente`. `platform_linux.rs` reads the real name from `user-dirs.dirs`.
+- **Wi-Fi:** the Windows profile is translated to NetworkManager's settings. Kinds of security that cannot be translated are reported.
 
 ## Putting files in place
 
@@ -327,6 +344,7 @@ flowchart LR
 - The passphrase is handed to restic through its environment. A command line could be read by other programs.
 - `SecretDir` holds exported Wi-Fi profiles. It overwrites them with zeros before deleting them. On an SSD that is a best effort, as [SECURITY.md](../SECURITY.md) explains.
 - The downloaded restic is only installed when its SHA-256 matches the one built into the program.
+- `nmcli` only takes Wi-Fi passwords as arguments, so on Linux another program could see one for a moment while its network is added.
 - Tools that come with Windows are run by their full path, so a lookalike elsewhere is never started.
 
 ## Rules worth keeping
@@ -336,5 +354,6 @@ flowchart LR
 - **Never act on translated output.** Windows speaks many languages, so exit codes and files decide, not sentences. The one exception, winget's list of unknown apps, relies only on the colon.
 - **Ask restic for tags in one list.** `--tag a,b` means both; `--tag a --tag b` means either, which is how v0.1 could open the wrong backup.
 - **Touch only the registry values listed in `platform.rs`.**
+- **Install only the same app on Linux.** Suggest everything else.
 
 The reasons behind the larger choices are in [design decisions](DESIGN_DECISIONS.md).

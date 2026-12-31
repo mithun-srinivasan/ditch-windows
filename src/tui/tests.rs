@@ -80,7 +80,7 @@ fn previewed() -> Harness {
             preview("fonts", "23 fonts", 0),
             preview("theme", "dark mode, accent #0078D4, wallpaper", 0),
             broken,
-            preview("winget", "61 apps to install with winget", 0),
+            preview("winget", "41 apps to install from Flathub", 0),
         ],
     ));
     h
@@ -240,7 +240,7 @@ fn snapshot_for_website() {
     let mut h = previewed();
     h.app.demo = false;
     h.app.unlocked = true;
-    h.app.config.repo_url = "E:\\ditch-windows-repo".into();
+    h.app.config.repo_url = "/run/media/me/USB/ditch-windows-repo".into();
     std::fs::write(path, to_html(&render(&h.app, 82, 23))).unwrap();
 }
 

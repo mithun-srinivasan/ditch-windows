@@ -1,7 +1,9 @@
 # User guide
 
 - [Install, update, remove](#install-update-remove)
-- [Move to a fresh Windows](#move-to-a-fresh-windows)
+- [Move to Linux](#move-to-linux)
+- [What to expect on Linux](#what-to-expect-on-linux)
+- [Or: a fresh Windows](#or-a-fresh-windows)
 - [Choose where backups go](#choose-where-backups-go)
 - [Choose what is saved](#choose-what-is-saved)
 - [Commands](#commands)
@@ -11,7 +13,7 @@
 
 ## Install, update, remove
 
-You need Windows 10 or 11, on an Intel, AMD or ARM processor. In PowerShell:
+**On Windows** 10 or 11, on an Intel, AMD or ARM processor. In PowerShell:
 
 ```powershell
 irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
@@ -21,39 +23,75 @@ The script downloads the latest release, compares its checksum, and puts the pro
 
 You can also download the zip from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest). The program is not code-signed yet, so Windows may show a SmartScreen warning for it.
 
-To remove it, delete that folder and `%APPDATA%\ditch-windows`. Your backups stay where they are.
+**On Linux**, you need [Rust](https://rustup.rs) 1.88 or newer, because there is no ready-made download yet:
+
+```sh
+cargo install --locked --git https://github.com/mithun-srinivasan/ditch-windows
+```
+
+Run it again with `--force` to update. restic is downloaded when it is needed. That uses `curl` and `bzip2`, which most distributions have.
+
+To remove it on Linux, run `cargo uninstall ditch-windows` and delete `~/.config/ditch-windows`. To remove it on Windows, delete that program folder and `%APPDATA%\ditch-windows`. Your backups stay where they are.
 
 **Try it first.** `ditch-windows demo --interactive` runs everything on made-up data. It does not read or change anything of yours.
 
-## Move to a fresh Windows
+## Move to Linux
 
 ```mermaid
 flowchart LR
-    subgraph old [Old Windows]
+    subgraph old [Windows]
         a[Back up<br>to another drive] --> b[Verify]
     end
-    subgraph new [Fresh Windows]
+    subgraph new [Linux]
         d[Install<br>ditch-windows] --> e[Choose the<br>same location] --> f[Preview] --> g[Restore]
     end
-    b --> c[Reinstall<br>Windows] --> d
+    b --> c[Install<br>Linux] --> d
 ```
+
+**On Windows**
 
 1. Run `ditch-windows` and choose a location **on another drive** or in the cloud. A backup on `C:` is erased with everything else.
 2. Choose a passphrase, and keep it somewhere other than this PC. **If you lose it, nobody can open the backup.**
 3. Choose **Back up**, then **Verify**. Read the report: `partly` or `FAILED` means that something is missing.
-4. Copy anything that is [not saved](#what-is-not-saved), then reinstall Windows.
-5. Install ditch-windows again, and choose the same location and passphrase.
-6. Choose **Restore** and look at the preview. Nothing changes until you say yes.
-7. Work through the checklists in `%APPDATA%\ditch-windows\restored`.
+4. Copy anything that is [not saved](#what-is-not-saved).
 
-No backup tool deserves blind trust. Keep a second copy of anything you cannot lose.
+**On Linux**
+
+5. Install Linux and ditch-windows, and plug in the drive.
+6. Give the folder of the backup as the location. A USB drive is usually below `/media` or `/run/media`, for example `/run/media/me/USB/ditch-windows-repo`. For cloud storage, type the same as on Windows.
+7. Choose **Restore** and look at the preview. Nothing changes until you say yes.
+8. Work through the checklists in `~/.config/ditch-windows/restored`.
+
+No backup tool deserves blind trust. Keep a second copy of anything you cannot lose, and keep the backup until you are settled in.
+
+## What to expect on Linux
+
+| | What happens | What it needs |
+| --- | --- | --- |
+| **Files** | They go to the matching folders, even if those are called `Dokumente` or `Descargas`. Only you can change them | Nothing |
+| **Apps** | If the *same* app is on Flathub, it is installed for your user. Otherwise it goes on a checklist, with a replacement if we know a good one | [Flatpak](https://flathub.org/setup) |
+| **Wi-Fi** | Home networks are added with their passwords. Networks you know already are left alone. Company networks with a user name have to be set up by hand | NetworkManager |
+| **Fonts** | They are copied to `~/.local/share/fonts` | Nothing |
+| **Theme** | GNOME and Plasma get the wallpaper, dark or light mode, and the closest accent color. Cinnamon gets the wallpaper | One of these desktops |
+| **Default apps** | You get a list of what you used | Nothing |
+
+If something is missing, only that part is skipped. Set it up, then restore again with `--only`, for example `--only winget` for the apps. What is there already is not added twice.
+
+The list of matching apps is [a simple text file](../src/modules/linux_apps.tsv). Is one of yours missing? [Tell us](https://github.com/mithun-srinivasan/ditch-windows/issues).
+
+On Linux, ditch-windows can only back up files. It is made for moving in, not as a backup tool for Linux.
+
+## Or: a fresh Windows
+
+The same backup works if you stay. Reinstall Windows, install ditch-windows, choose the same location, and restore. Apps then come from winget, and Wi-Fi, fonts and theme go back to where Windows keeps them.
 
 ## Choose where backups go
 
 | Type this | To use |
 | --- | --- |
 | `E:` | The folder `ditch-windows-repo` on that drive |
-| `D:\Backups\my-pc` | Any folder |
+| `D:\Backups\my-pc` | Any folder on Windows |
+| `/run/media/me/USB/ditch-windows-repo` | The same on Linux |
 | `s3:s3.amazonaws.com/bucket/folder` | S3 or compatible storage |
 | `rclone:remote:path` | Anything [rclone](https://rclone.org) supports, such as Google Drive |
 | `sftp:user@host:/path` | A server |
@@ -64,7 +102,7 @@ One repository can hold backups of several PCs. The list shows which PC each bac
 
 ## Choose what is saved
 
-| | Saved | How it comes back |
+| | Saved | How it comes back on Windows |
 | --- | --- | --- |
 | **Apps** (`winget`) | What winget can reinstall, and a list of the rest | winget installs the latest versions; the rest is a checklist |
 | **Default apps** (`default-apps`) | Which app opens what | A checklist, because Windows only lets *you* change these |
@@ -73,7 +111,7 @@ One repository can hold backups of several PCs. The list shows which PC each bac
 | **Theme** (`theme`) | Wallpaper, accent color, light or dark mode | Applied |
 | **Files** (`files`) | Documents, Desktop, Pictures and Downloads, or the folders you choose | Put back in place |
 
-Folders that Windows moved, for example into OneDrive, are found on both PCs.
+Folders that Windows moved, for example into OneDrive, are found on both PCs. For Linux, see [what to expect](#what-to-expect-on-linux).
 
 ### What is not saved
 
@@ -85,6 +123,8 @@ Folders that Windows moved, for example into OneDrive, are found on both PCs.
 - Links. The files they point to are saved if they are in one of your folders
 
 ### Administrator or not?
+
+This is about Windows. On Linux, run ditch-windows as your normal user, never with `sudo`.
 
 | | Without | As administrator |
 | --- | --- | --- |
@@ -158,7 +198,7 @@ Anyone who can read that file can open your backups, so protect it.
 | Variable | Meaning |
 | --- | --- |
 | `RESTIC_PASSWORD`, `RESTIC_PASSWORD_FILE` | The passphrase, or a file that contains it |
-| `DITCH_WINDOWS_HOME` | Keep settings, logs and records here instead of `%APPDATA%\ditch-windows` |
+| `DITCH_WINDOWS_HOME` | Keep settings, logs and records here instead of `%APPDATA%\ditch-windows` or `~/.config/ditch-windows` |
 | `DITCH_RESTIC_BINARY` | Use this restic. Version 0.19 or newer |
 | `DITCH_DEMO_DIR` | Run the demo in this folder and keep it |
 
@@ -177,6 +217,7 @@ profiles:
 conflict_mode: overwrite_keep_bak
 verify_after_backup: false
 pin_app_versions: false
+language: de
 ```
 
 | Setting | Meaning |
@@ -189,13 +230,16 @@ pin_app_versions: false
 | `exclude_globs` | What to leave out, as [restic patterns](https://restic.readthedocs.io/en/stable/040_backup.html#excluding-files) |
 | `conflict_mode` | What to do with an existing file that differs: `overwrite_keep_bak` restores it and keeps yours as `.bak`, `skip` keeps yours, `ask_per_item` asks |
 | `verify_after_backup` | Check the repository after every backup |
-| `pin_app_versions` | Install the versions from the backup instead of the latest |
+| `pin_app_versions` | Install the versions from the backup instead of the latest. Windows only |
+| `language` | Language of the full-screen interface: `en`, `de`, `es` or `fr`. Without it, the language of your system is used |
+
+The commands, the log, and details that come from the modules are in English.
 
 A mistake in the file is reported when the program starts. Nothing runs with settings that make no sense.
 
 ## When something goes wrong
 
-Logs are in `%APPDATA%\ditch-windows\logs`, one file per day.
+Logs are in `%APPDATA%\ditch-windows\logs` or `~/.config/ditch-windows/logs`, one file per day.
 
 | You see | What to do |
 | --- | --- |
@@ -205,6 +249,9 @@ Logs are in `%APPDATA%\ditch-windows\logs`, one file per day.
 | `this backup is damaged` | Choose an older backup, then run `ditch-windows verify --read-data` |
 | `… could not be read … run as administrator` | Close the apps that have the files open, or run as administrator |
 | `winget was not found` | Install *App Installer* from the Microsoft Store |
+| `Flatpak is not installed` | Follow [flathub.org/setup](https://flathub.org/setup), then restore with `--only winget` |
+| `NetworkManager was not found` | Your system uses something else for Wi-Fi. Add the networks by hand |
+| `only GNOME, KDE Plasma and Cinnamon can be set up` | The message says where your wallpaper is. Set it in your desktop's settings |
 | winget reports that some apps were not installed | Run the restore again with `--only winget`. Apps that are there already are skipped |
 | `could not download restic` | Check your connection, or install [restic](https://restic.net) yourself |
 | The accent color looks old after a restore | Sign out and in again |

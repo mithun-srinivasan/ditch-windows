@@ -158,3 +158,24 @@ fn a_windows_backup_is_restored_on_linux() {
     assert!(list.contains("try LibreOffice"), "{list}");
     assert!(list.contains("Old Game"), "{list}");
 }
+
+/// Many distributions package a restic that is too old, so the program brings
+/// its own. This needs the internet, so it only runs on CI.
+#[test]
+fn restic_is_downloaded_when_it_is_missing() {
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ditch-windows"))
+        .args(["setup", "--repo", "/backups"])
+        .env("HOME", dir.path())
+        .env("DITCH_WINDOWS_HOME", dir.path())
+        .env("PATH", "/usr/bin:/bin")
+        .env_remove("DITCH_RESTIC_BINARY")
+        .output()
+        .unwrap();
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{errors}");
+    assert!(dir.path().join("bin/restic").is_file());
+}

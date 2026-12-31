@@ -1,4 +1,4 @@
-//! ditch-windows: pack up Windows, put it back.
+//! ditch-windows: leave Windows for Linux and keep your stuff.
 //!
 //! The program decides *what* to save and *how* to put it back. It leaves
 //! storage and encryption to [restic](https://restic.net), and app installation

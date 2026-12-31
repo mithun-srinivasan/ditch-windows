@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ditch-windows: pack up Windows, put it back</title>
-<meta name="description" content="A free, open-source terminal tool that packs your apps, Wi-Fi, fonts, theme and files into one encrypted backup and puts them back on a fresh Windows.">
+<title>ditch-windows: leave Windows, keep your stuff</title>
+<meta name="description" content="Switch from Windows to Linux without starting over. A free, open-source tool that packs your apps, Wi-Fi, fonts, theme and files on Windows and unpacks them on Linux.">
 <link rel="canonical" href="https://mithun-srinivasan.github.io/ditch-windows/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Pack up Windows. Put it back.">
-<meta property="og:description" content="One encrypted backup of your apps, Wi-Fi, fonts, theme and files. Free and open source.">
+<meta property="og:title" content="Ditch Windows. Keep your stuff.">
+<meta property="og:description" content="Pack your apps, Wi-Fi, fonts, theme and files on Windows. Unpack them on Linux.">
 <meta property="og:url" content="https://mithun-srinivasan.github.io/ditch-windows/">
 <meta property="og:image" content="https://mithun-srinivasan.github.io/ditch-windows/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,16 +33,24 @@
   <section class="hero">
     <div class="intro">
       <div>
-        <h1>Pack up Windows. Put it back.</h1>
-        <p>Reinstalling Windows takes twenty minutes. Getting your own PC back takes a weekend. <span class="nobr">ditch-windows</span> packs your apps, Wi-Fi, fonts, theme and files into one encrypted backup, and unpacks them on the fresh install.</p>
+        <h1><span class="nobr">Ditch Windows.</span> <span class="nobr">Keep your stuff.</span></h1>
+        <p>Installing Linux takes twenty minutes. Making it feel like yours takes weeks. <span class="nobr">ditch-windows</span> packs your apps, Wi-Fi, fonts, theme and files on Windows, and unpacks them on Linux.</p>
       </div>
       <img src="logo.svg" width="666" height="748" alt="A stick figure wearing a crown throws a window into a trash bin">
     </div>
-    <div class="command">
-      <code id="cmd">irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex</code>
-      <button type="button" id="copy">Copy</button>
+    <div class="commands">
+      <div class="command">
+        <span class="where">1. On Windows</span>
+        <code>irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex</code>
+        <button type="button">Copy</button>
+      </div>
+      <div class="command">
+        <span class="where">2. On Linux</span>
+        <code>cargo install --locked --git https://github.com/mithun-srinivasan/ditch-windows</code>
+        <button type="button">Copy</button>
+      </div>
     </div>
-    <p class="small">Paste it into PowerShell on Windows 10 or 11. Or <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download the zip</a>, or <a href="install.ps1">read the script</a> first.</p>
+    <p class="small">Windows 10 or 11, in PowerShell. Or <a href="https://github.com/mithun-srinivasan/ditch-windows/releases/latest">download the zip</a>, or <a href="install.ps1">read the script</a> first. On Linux, you need <a href="https://rustup.rs">Rust</a> for now.</p>
     <h2 class="ask" id="inside">Open a box to see what goes in</h2>
     <div class="boxes" role="tablist" aria-labelledby="inside"></div>
   </section>
@@ -52,6 +60,27 @@
     <div class="stays">
       <h3>What stays behind</h3>
       <p>Browser passwords, licenses, drivers, settings inside your apps, and files that exist only in OneDrive. Plan for those separately.</p>
+    </div>
+  </section>
+
+  <section class="apps">
+    <h2>Your apps, on the other side</h2>
+    <div class="pairs">
+      <div>
+        <h3>Installed for you</h3>
+        <p>If the same app is on <a href="https://flathub.org">Flathub</a>, it is installed. For example:</p>
+        <ul class="chips"><li>Firefox</li><li>Chrome</li><li>VLC</li><li>Spotify</li><li>Discord</li><li>Steam</li><li>VS Code</li><li>Obsidian</li><li>OBS Studio</li><li>GIMP</li><li>Blender</li><li>Signal</li></ul>
+      </div>
+      <div>
+        <h3>Suggested to you</h3>
+        <p>Some apps never made it to Linux. You get a checklist, with something to try instead:</p>
+        <dl class="swaps">
+          <div><dt>Microsoft Office</dt><dd>LibreOffice</dd></div>
+          <div><dt>Notepad++</dt><dd>Kate</dd></div>
+          <div><dt>Epic Games Launcher</dt><dd>Heroic Games Launcher</dd></div>
+          <div><dt>Adobe Reader</dt><dd>Papers</dd></div>
+        </dl>
+      </div>
     </div>
   </section>
 
@@ -71,10 +100,10 @@
   <section class="moving" id="moving">
     <h2>Moving day</h2>
     <ol>
-      <li><h3>Choose another drive</h3><p>A USB drive, a second disk, S3, or anything rclone can reach. A backup on C: is erased along with Windows.</p></li>
+      <li><h3>Choose another drive</h3><p>A USB drive, a second disk, or the cloud. A backup on C: is erased along with Windows.</p></li>
       <li><h3>Pack and verify</h3><p>Pick a passphrase and store it away from this PC. If you lose it, nobody can open the backup, including us.</p></li>
-      <li><h3>Reinstall Windows</h3><p>Any way you like. Then run the install command from the top of this page again.</p></li>
-      <li><h3>Unpack</h3><p>Choose the same location, check the preview, and confirm. Apps install while you do something else.</p></li>
+      <li><h3>Install Linux</h3><p>Any distribution you like. Apps need Flatpak and Wi-Fi needs NetworkManager. Most desktops have both.</p></li>
+      <li><h3>Unpack</h3><p>Choose the same location, check the preview, and confirm. Your files, Wi-Fi and wallpaper are back.</p></li>
     </ol>
   </section>
 
@@ -82,7 +111,8 @@
     <h2>Your things, your lock</h2>
     <dl>
       <div><dt>Encrypted before it leaves</dt><dd>Backups are ordinary <a href="https://restic.net">restic</a> repositories. You can open them with restic alone, even if this project disappears.</dd></div>
-      <div><dt>No account, no tracking</dt><dd>It goes online to fetch restic, to run winget, and to reach your backup if you keep it in the cloud.</dd></div>
+      <div><dt>No account, no tracking</dt><dd>It goes online to fetch restic, to install your apps, and to reach your backup if you keep it in the cloud.</dd></div>
+      <div><dt>Not ready to leave?</dt><dd>The same backup also restores a fresh Windows, so you can change your mind.</dd></div>
       <div><dt>Free and open source</dt><dd>Written in Rust, MIT licensed. <a href="https://github.com/mithun-srinivasan/ditch-windows">Read the code</a>, report a bug, or add a box of your own.</dd></div>
     </dl>
   </section>

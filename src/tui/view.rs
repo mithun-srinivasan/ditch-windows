@@ -426,7 +426,7 @@ fn pick_backup(frame: &mut Frame, area: Rect, app: &App) {
             area.width,
             vec![
                 checkbox(p.on),
-                Span::raw(format!("{:<18}", t(title))),
+                Span::raw(format!("{:<17}", t(title))),
                 Span::styled(about, Style::new().fg(QUIET)),
             ],
         ));
@@ -473,7 +473,7 @@ fn restore(frame: &mut Frame, area: Rect, app: &App) {
         if i == app.cursor {
             focus = lines.len();
         }
-        let title = Span::raw(format!("{:<18}", t(describe(&p.name).0)));
+        let title = Span::raw(format!("{:<17}", t(describe(&p.name).0)));
         let on = app.picks.get(i).is_some_and(|p| p.on);
         let spans = match &p.unavailable {
             Some(why) => vec![
@@ -484,7 +484,7 @@ fn restore(frame: &mut Frame, area: Rect, app: &App) {
             None => vec![checkbox(on), title, Span::raw(p.details.clone())],
         };
         lines.push(row(i == app.cursor, area.width, spans));
-        let indent = " ".repeat(24);
+        let indent = " ".repeat(23);
         if p.existing > 0 {
             let existing = tf("Already on this PC: {}", &[&p.existing]);
             lines.push(quiet(format!("{indent}{existing}")));
@@ -582,7 +582,7 @@ fn report(frame: &mut Frame, area: Rect, app: &App) {
         let mut spans = vec![mark(*state, false)];
         if !name.is_empty() {
             spans.push(Span::styled(
-                format!("{:<18}", t(describe(name).0)),
+                format!("{:<17}", t(describe(name).0)),
                 Style::new().add_modifier(Modifier::BOLD),
             ));
         }

@@ -6,6 +6,8 @@ Everything you need to change ditch-windows and be sure it still works.
 - [Find your way around](#find-your-way-around)
 - [Test](#test)
 - [Add a module](#add-a-module)
+- [Match another app](#match-another-app)
+- [Translate](#translate)
 - [Conventions](#conventions)
 - [Continuous integration](#continuous-integration)
 - [Release](#release)
@@ -20,7 +22,7 @@ cd ditch-windows
 cargo run -- demo --interactive
 ```
 
-You do not need Windows for most work. On Linux and macOS the engine, the interface, the demo and the tests all run; only the six real modules need Windows. With Docker, you need neither Rust nor restic:
+You do not need Windows for most work. On Linux, the engine, the interface, the demo, the tests and restoring all run; only saving needs Windows. With Docker, you need neither Rust nor restic:
 
 ```sh
 docker build -t ditch-windows-demo .
@@ -53,6 +55,8 @@ cargo doc --document-private-items --no-deps --open
 | support another kind of location | `src/storage.rs` |
 | read or write another Windows setting | `src/platform.rs` |
 | change a message about restic | `Restic::check` in `src/restic.rs` |
+| match another Windows app to Linux | `src/modules/linux_apps.tsv` |
+| support another desktop | `apply_theme` in `src/platform_linux.rs` |
 | change what the demo shows | `src/demo.rs` |
 | change the icon of the program | `assets/icon.ico`, embedded by `build.rs` |
 
@@ -71,19 +75,20 @@ cargo fmt
 | Unit | at the end of each file | Parsing, safe paths, old formats, conflict rules |
 | Interface | `src/tui/tests.rs` | Keys, every screen at many sizes, readable colors. They draw to memory, not to a terminal |
 | Integration | `tests/engine.rs` | The real engine and the real restic, on made-up files |
+| Windows to Linux | `tests/linux.rs` | The real program restores a Windows-style backup. The tools of the desktop are replaced by scripts that write down how they were called |
 | Examples | in doc comments | That the examples are right |
 | Real Windows | `scripts/windows-e2e.ps1` | Back up a machine, change it, restore it, compare |
 | Real terminal | `scripts/ptyrun.py` | Presses keys in a real Windows terminal and reads the screen |
 
 The two scripts change the machine they run on, so they run on CI only.
 
-**Not covered yet:** installing apps with winget, adding Wi-Fi networks back, and running on ARM64. Help is welcome.
+**Not covered yet:** installing apps with winget, adding Wi-Fi networks on Windows, running on ARM64, and real Linux desktops: the tests check which commands are run, not what GNOME, Plasma, Flatpak or NetworkManager do with them. Help is welcome.
 
 ## Add a module
 
 A module saves one thing. As an example, let us save the keyboard layouts.
 
-**1. Reach Windows in one place.** Add the functions to the Windows half of `src/platform.rs`, and a stand-in to the other half:
+**1. Reach Windows in one place.** Add the functions to `src/platform.rs`, and the Linux version to `src/platform_linux.rs`:
 
 ```rust
 /// The current user's keyboard layouts, in order of preference.
@@ -143,6 +148,27 @@ Before you start, check that your module follows these rules:
 - Secrets go into a `SecretDir` and from there into the repository, never into `dir`. `src/modules/wifi.rs` shows how.
 - Paths from a backup go through `util::safe_join`.
 - If Windows does not let programs change something, write a checklist instead of using a trick.
+
+## Match another app
+
+`src/modules/linux_apps.tsv` has one line for each app, with tabs in between:
+
+```text
+VideoLAN.VLC	org.videolan.VLC
+Microsoft.Office	org.libreoffice.LibreOffice	LibreOffice
+```
+
+The columns are the winget id, the Flathub id, and a name **only if it is a different app**. An app with a name in the third column is suggested and never installed. Check that both ids exist.
+
+## Translate
+
+The English text in the code is the key, so nothing has to be named. To add a language:
+
+1. Copy `src/lang/de.tsv`, and translate the second column. Keep every `{}`.
+2. Add the language to `LANGUAGES` in `src/lang/mod.rs`.
+3. Run `cargo test`. It lists missing and unused texts, and checks that every screen still fits.
+
+In the code, wrap a new text in `t("…")`, in `tf("… {} …", &[&value])` if it contains values, or in `n("…")` inside a constant.
 
 ## Conventions
 

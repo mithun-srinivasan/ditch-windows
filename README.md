@@ -2,48 +2,67 @@
 
 # ditch-windows
 
-**Pack up Windows. Put it back.**
+**Ditch Windows. Keep your stuff.**
 
-Reinstalling Windows takes twenty minutes. Getting *your* PC back takes a weekend. ditch-windows saves your apps, Wi-Fi networks, fonts, theme and files into one encrypted backup, and puts them back on a fresh Windows.
+Installing Linux takes twenty minutes. Making it feel like *yours* takes weeks. ditch-windows packs your apps, Wi-Fi networks, fonts, theme and files on Windows into one encrypted backup, and unpacks them on Linux.
 
-It is a free, open-source terminal tool: one small `.exe`, nothing else to install.
+It is a free, open-source terminal tool, in English, German, Spanish and French. Changed your mind? The same backup also restores a fresh Windows.
 
 [Website](https://mithun-srinivasan.github.io/ditch-windows) | [Download](https://github.com/mithun-srinivasan/ditch-windows/releases/latest) | [![CI](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/mithun-srinivasan/ditch-windows/actions/workflows/ci.yml)
 
 ## Install
 
-In PowerShell:
+**On Windows**, in PowerShell:
 
 ```powershell
 irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
 ```
 
-Or download the zip for your PC from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest) and unpack it anywhere. The program is not code-signed yet, so Windows may show a SmartScreen warning for a file you downloaded in the browser.
+Or download the zip from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest). The program is not code-signed yet, so Windows may show a SmartScreen warning.
+
+**On Linux**, with [Rust](https://rustup.rs) 1.88 or newer:
+
+```sh
+cargo install --locked --git https://github.com/mithun-srinivasan/ditch-windows
+```
+
+There is no ready-made Linux download yet.
 
 To try it without touching anything of yours:
 
-```powershell
+```sh
 ditch-windows demo --interactive
 ```
 
-## Move to a fresh Windows
+## Move to Linux
 
-1. Run `ditch-windows` and choose a location **on another drive** or in the cloud. A backup on `C:` is erased with everything else.
+```mermaid
+flowchart LR
+    subgraph win [Windows]
+        a[Back up<br>to another drive] --> b[Verify]
+    end
+    subgraph lin [Linux]
+        d[Install<br>ditch-windows] --> e[Preview] --> f[Restore]
+    end
+    b --> c[Install Linux] --> d
+```
+
+1. On Windows, run `ditch-windows` and choose a location **on another drive** or in the cloud. A backup on `C:` is erased with everything else.
 2. Choose a passphrase and keep it somewhere other than this PC. **If you lose it, nobody can open the backup.**
 3. Choose **Back up**, then **Verify**.
-4. Reinstall Windows and install ditch-windows again.
+4. Install Linux, and ditch-windows on it.
 5. Choose the same location, then **Restore**. You see a preview first, and nothing changes until you say yes.
 
-## What it saves
+## What comes along
 
-| | Saved | How it comes back |
+| | On Linux | On a fresh Windows |
 | --- | --- | --- |
-| **Apps** | Everything winget can reinstall, plus a list of what it cannot | `winget` installs the latest versions; the rest becomes a checklist |
-| **Files** | Documents, Desktop, Pictures, Downloads, or any folders you choose | Put back in place, even if Windows keeps them somewhere new |
-| **Wi-Fi** | Networks and passwords | Added back, ready to connect |
-| **Fonts** | Fonts that did not come with Windows | Installed and registered |
-| **Theme** | Wallpaper, accent color, light or dark mode | Applied |
-| **Default apps** | Which app opens what | A checklist, because Windows only lets *you* change these |
+| **Files** | Back in Documents, Pictures and so on, even if your Linux translates the names | Back in place |
+| **Apps** | The same app from [Flathub](https://flathub.org) if there is one, and a checklist with suggestions for the rest | Installed by winget, and a checklist for the rest |
+| **Wi-Fi** | Networks and passwords, added to NetworkManager | Added back |
+| **Fonts** | Installed for you | Installed |
+| **Theme** | Wallpaper, dark mode and accent color on GNOME and KDE Plasma; the wallpaper on Cinnamon | Applied |
+| **Default apps** | A list of what you used | A checklist, because Windows only lets *you* change these |
 
 It does **not** save browser passwords, licenses, drivers, app settings, or files that exist only in OneDrive.
 
@@ -53,21 +72,9 @@ It does **not** save browser passwords, licenses, drivers, app settings, or file
 - A restore keeps files that differ as `.bak`. Identical files are left alone.
 - Wi-Fi passwords exist unencrypted only in a private temporary folder, which is overwritten and deleted right after use.
 - Your passphrase is never written to disk.
-- There is no telemetry. The program goes online to download restic, to run winget, and to reach your backup location if it is remote.
+- There is no telemetry. The program goes online to download restic, to install apps, and to reach your backup location if it is remote.
 
 No backup tool deserves blind trust: keep a second copy of anything you cannot lose.
-
-## How it works
-
-```mermaid
-flowchart LR
-    pc["Your PC<br>apps, files, Wi-Fi,<br>fonts, theme"] -->|back up| dw[ditch-windows]
-    dw -->|encrypted by restic| repo[("USB drive<br>or cloud")]
-    repo -->|preview, then restore| dw2[ditch-windows]
-    dw2 --> new["Fresh Windows"]
-```
-
-One Rust program decides what to save and how to put it back. [restic](https://restic.net) stores and encrypts it, and winget installs your apps. The [architecture guide](docs/ARCHITECTURE.md) explains the rest, with diagrams.
 
 ## Commands
 

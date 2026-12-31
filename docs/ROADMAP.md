@@ -8,17 +8,19 @@ Each idea lists what it needs, where to start in the code, and how we would know
 
 What the project does not do well yet:
 
-- Reinstalling apps, adding Wi-Fi networks and running on ARM64 are not tested automatically.
+- There is no ready-made download for Linux.
+- On Linux, the tests check which commands are run, not what a real desktop does with them.
+- The list of matching apps is short.
+- On Windows, reinstalling apps, adding Wi-Fi networks and running on ARM64 are not tested automatically.
 - Settings inside apps are not saved.
 - Old backups can only be removed with restic.
 - The program is not code-signed, so SmartScreen warns about it.
-- The interface is only available in English.
 
 ## Larger projects
 
 ### Save the settings of apps
 
-The most useful thing that is missing. A restored editor or terminal should feel like yours again.
+The most useful thing that is missing. A restored editor or terminal should feel like yours again, also when Linux keeps its settings somewhere else.
 
 - **Idea:** a small, reviewed catalog that says where each app keeps its settings and what must be left out, such as caches and access tokens. A new module saves and restores them.
 - **Skills:** Rust, some knowledge of Windows, care with other people's secrets
@@ -46,22 +48,25 @@ A backup is only useful if it is recent.
 
 ### Test on real machines
 
-- **Idea:** cover what is missing above: winget with a few small apps, Wi-Fi with a virtual adapter, and ARM64 runners.
+- **Idea:** cover what is missing above: GNOME and Plasma in a virtual machine, a real NetworkManager, winget with a few small apps, and ARM64 runners.
 - **Skills:** PowerShell, GitHub Actions, Windows
 - **Start at:** `scripts/windows-e2e.ps1`, `.github/workflows/ci.yml`
 - **Done when:** every module is restored on CI, on both processor types
 - **Size:** medium
 
-### Translations
+### Bring over browser profiles
 
-- **Idea:** move all messages into one place, choose the language that Windows uses, and check in CI that translations are complete.
-- **Skills:** Rust, and a second language
-- **Start at:** `src/tui/view.rs`, `src/main.rs`
-- **Done when:** two languages besides English are complete, and a missing text falls back to English
+- **Idea:** bookmarks, extensions and settings of Firefox and Chrome-like browsers, moved to where the Linux version looks for them. Saved passwords stay out: they are tied to Windows, and browsers sync them.
+- **Skills:** Rust, file formats of browsers
+- **Start at:** `src/modules/`, `src/modules/linux_apps.tsv`
+- **Done when:** a Firefox profile from Windows opens in the Flatpak version, with tests
 - **Size:** medium
 
 ## Good first contributions
 
+- Add apps you know to the list for Linux (`src/modules/linux_apps.tsv`)
+- Add a language (`src/lang/`)
+- Support another desktop, such as Xfce (`src/platform_linux.rs`)
 - Reinstall Scoop and Chocolatey apps, which are only listed today (`src/modules/apps.rs`)
 - Save the mouse pointer scheme and the lock screen picture (`src/modules/theme.rs`)
 - Add `--json` to `ditch-windows list` for scripts (`src/main.rs`)
