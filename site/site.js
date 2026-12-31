@@ -1,3 +1,6 @@
+// The boxes that open, and the Copy buttons. The page has no other scripts.
+
+// Name, what is saved, how it comes back on Linux, and on Windows.
 const boxes = [
   ["Files", "Documents, Desktop, Pictures and Downloads, or any folders you list. Unchanged data is stored only once.", "Into the same folders, even if your Linux calls them Dokumente or Descargas.", "Into the same folders, even if Windows moved them into OneDrive."],
   ["Apps", "Every app winget can reinstall, plus a list of the ones it cannot.", "From Flathub, if the same app is there. The rest becomes a checklist with suggestions.", "winget installs the latest versions. The rest becomes a checklist."],
@@ -10,6 +13,7 @@ const boxes = [
 const list = document.querySelector(".boxes");
 const slips = document.querySelector(".slips");
 
+// Draw a box and its description for each entry. Style lives in style.css.
 boxes.forEach(([name, saved, linux, windows], i) => {
   list.insertAdjacentHTML("beforeend", `
     <button class="box" type="button" role="tab" id="box-${i}" aria-controls="slip-${i}" aria-label="${name}">
@@ -31,7 +35,9 @@ boxes.forEach(([name, saved, linux, windows], i) => {
     </div>`);
 });
 
+// They behave like tabs: one is open, and only that one is a tab stop.
 const tabs = [...list.children];
+/** Opens one box and closes the others. */
 function open(index) {
   tabs.forEach((tab, i) => {
     tab.setAttribute("aria-selected", i === index);
@@ -40,6 +46,7 @@ function open(index) {
   });
 }
 tabs.forEach((tab, i) => tab.addEventListener("click", () => open(i)));
+// Arrow keys, Home and End move between boxes, as people expect of tabs.
 list.addEventListener("keydown", (e) => {
   const now = tabs.indexOf(document.activeElement);
   const next = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: tabs.length - 1 }[e.key];
@@ -51,6 +58,7 @@ list.addEventListener("keydown", (e) => {
 });
 open(0);
 
+// Every command has a Copy button. Its label says which one, for screen readers.
 for (const command of document.querySelectorAll(".command")) {
   const code = command.querySelector("code");
   const copy = command.querySelector("button");

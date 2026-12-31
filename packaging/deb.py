@@ -41,6 +41,7 @@ def member(name, data):
 
 
 def main():
+    """Collects the files, describes the package, and writes it."""
     program, version, arch, out = sys.argv[1:]
     license_text = (ROOT / "LICENSE").read_bytes().replace(b"\r\n", b"\n")
     desktop = (ROOT / "packaging/ditch-windows.desktop").read_bytes()

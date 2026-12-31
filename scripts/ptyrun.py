@@ -23,6 +23,7 @@ def session(args, steps, env):
     stream = pyte.Stream(screen)
 
     def read():
+        """Feeds the program's output to the virtual screen until it ends."""
         while True:
             try:
                 stream.feed(proc.read(65536))
@@ -32,6 +33,7 @@ def session(args, steps, env):
     threading.Thread(target=read, daemon=True).start()
 
     def text():
+        """What is on the screen now."""
         return "\n".join(line.rstrip() for line in list(screen.display))
 
     for want, keys in steps:
@@ -57,6 +59,7 @@ def session(args, steps, env):
 
 
 def demo():
+    """Backs up, restores and verifies in the demo, using only the keyboard."""
     session(
         ["demo", "-i"],
         [
@@ -79,6 +82,7 @@ def demo():
 
 
 def first_run():
+    """Sets up a new location and passphrase, then opens it again."""
     base = tempfile.mkdtemp()
     repo = os.path.join(base, "repo")
     env = {"DITCH_WINDOWS_HOME": os.path.join(base, "state"), "RESTIC_PASSWORD": ""}

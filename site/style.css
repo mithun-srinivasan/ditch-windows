@@ -34,6 +34,7 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 .skip { position: absolute; left: -99rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 2; background: #fff; padding: .5rem 1rem; }
 
+/* Header */
 .bar { background: var(--yellow); padding: .8rem var(--gutter); display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 2rem; justify-content: space-between; }
 .bar a { text-decoration: none; }
 .bar a:hover { text-decoration: underline; }
@@ -42,6 +43,7 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 
 section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 
+/* Top of the page */
 .hero { background: var(--yellow); padding-top: clamp(1.5rem, 3.5vw, 3rem); padding-bottom: 0; }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
 .intro p { max-width: 60ch; margin: 1.5rem 0 clamp(1.5rem, 3vw, 2.25rem); }
@@ -83,6 +85,7 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .box:hover .side { fill: color-mix(in srgb, var(--side) 88%, #fff); }
 .box text { font: 800 20px Anybody, sans-serif; font-stretch: 90%; fill: #fff; text-anchor: middle; }
 
+/* What is in the open box */
 .inside { --focus: var(--yellow); background: var(--purple); color: #fff; padding-top: clamp(2.25rem, 4vw, 3.25rem); padding-bottom: clamp(2.5rem, 5vw, 4rem); }
 .slip { display: grid; grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr)); gap: 1.25rem clamp(1.25rem, 3vw, 2.5rem); min-height: 9.5rem; align-content: start; }
 .slip[hidden] { display: none; }
@@ -91,6 +94,7 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .stays { display: grid; grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr)); gap: .3rem clamp(1.25rem, 3vw, 2.5rem); margin-top: 2rem; padding-top: 1.5rem; border-top: 2px solid rgb(255 255 255 / .25); }
 .stays p { grid-column: span 3; max-width: 65ch; }
 
+/* Apps on Linux */
 .apps { --focus: #fff; background: var(--green); color: #fff; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 5vw, 5rem); margin-top: 2rem; }
 .pairs p { margin-top: .3rem; max-width: 46ch; }
@@ -101,6 +105,7 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .swaps dt { font-size: inherit; font-weight: 400; }
 .swaps dd { font-weight: 750; }
 
+/* Demo */
 .look p { margin-top: 1rem; max-width: 65ch; }
 .look .commands { margin-top: 1.5rem; }
 .screens { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1.75rem; }
@@ -110,18 +115,21 @@ h1 .nobr { display: inline-block; }
 .screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.55rem, .97vw, .79rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
 .screen span { padding-block: .25em; }
 
+/* The four steps */
 .moving { --focus: #fff; background: var(--rust); color: #fff; }
 .moving ol { list-style: none; counter-reset: step; padding: 0; margin-top: 2.25rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem clamp(1.25rem, 3vw, 2.5rem); }
 .moving li { counter-increment: step; }
 .moving li::before { content: counter(step); display: block; font: 850 4rem/1 Anybody, sans-serif; color: var(--purple); margin-bottom: .6rem; }
 .moving li p { margin-top: .4rem; }
 
+/* Promises */
 .trust dl { margin-top: 2rem; }
 .trust dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .25rem 2rem; padding: 1.2rem 0; border-top: 2px solid var(--purple); }
 dt { font-weight: 750; font-size: 1.25rem; }
 dd { max-width: 60ch; }
 dd a:hover { color: var(--rust); }
 
+/* Ending */
 .leave { background: var(--yellow); }
 .leave h2 { font-size: clamp(2.5rem, 6vw, 5.25rem); font-weight: 850; line-height: .98; letter-spacing: -.03em; }
 .leave p { margin-top: 1rem; font-size: 1.25rem; }
@@ -132,6 +140,7 @@ dd a:hover { color: var(--rust); }
 footer { --focus: var(--yellow); background: var(--navy); color: #fff; padding: 2rem var(--gutter); display: flex; flex-wrap: wrap; gap: .75rem 3rem; justify-content: space-between; font-size: 1rem; }
 footer a { margin-right: 1.25rem; }
 
+/* Tablets */
 @media (max-width: 60rem) {
   .intro, .screens { grid-template-columns: minmax(0, 1fr); }
   .intro { gap: 0; }
@@ -142,6 +151,7 @@ footer a { margin-right: 1.25rem; }
   .slip .which { grid-column: 1 / -1; }
   .stays { display: block; }
 }
+/* Phones */
 @media (max-width: 40rem) {
   .command { flex-direction: column; }
   .where { width: auto; padding-bottom: 0; }
@@ -153,6 +163,7 @@ footer a { margin-right: 1.25rem; }
   .slip, .pairs, .trust dl > div, .moving ol { grid-template-columns: 1fr; }
   .screen { font-size: .7rem; }
 }
+/* For people who asked for less motion */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .box .flap, .box .tape { transition: none; }

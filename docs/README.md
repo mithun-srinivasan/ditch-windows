@@ -7,6 +7,7 @@
 | understand how it works | [Architecture](ARCHITECTURE.md) |
 | know why it works that way | [Design decisions](DESIGN_DECISIONS.md) |
 | change the code | [Development guide](DEVELOPMENT.md) |
+| work on it with a coding agent | [AGENTS.md](../AGENTS.md) |
 | read backups with your own tools | [Backup format](BACKUP_FORMAT.md) |
 | find something to work on | [Roadmap and project ideas](ROADMAP.md) |
 | take part | [Contributing](../CONTRIBUTING.md) |

@@ -5,10 +5,12 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if (-not $env:CI) { throw 'This script changes the PC it runs on. It is for CI only.' }
 
+# Stops the script unless the condition is true.
 function Check($condition, $what) {
     if (-not $condition) { throw "FAILED: $what" }
     Write-Host "ok: $what"
 }
+# Runs the program and keeps its exit code in $code.
 function Ditch { & $Exe @args; $script:code = $LASTEXITCODE }
 
 $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'

@@ -38,6 +38,8 @@ A pull request is ready to merge when CI passes, the documentation still matches
 > [!WARNING]
 > Do not test on data you care about. `ditch-windows demo` and `cargo test` only use made-up files.
 
+Using a coding agent is fine. Point it at [AGENTS.md](AGENTS.md), and only send what you understand and can explain yourself.
+
 ## Be kind
 
 Assume good intentions, explain your reasons, and criticize code rather than people. Questions are welcome, including the ones that seem too simple.
