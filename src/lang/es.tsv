@@ -1,0 +1,127 @@
+same as the system	igual que el sistema
+restore, keep existing as .bak	restaurar y guardar el actual como .bak
+keep existing, skip restored	conservar los actuales, no restaurar
+ask for each file	preguntar por cada archivo
+Existing files that differ are kept as .bak	Los archivos distintos que ya existen se guardan como .bak
+Existing files are left as they are	Los archivos que ya existen no se tocan
+You are asked about each existing file that differs	Se pregunta por cada archivo distinto que ya existe
+Apps	Aplicaciones
+Installed programs, reinstalled with winget	Programas instalados, reinstalados con winget
+Sample app list	Lista de aplicaciones de ejemplo
+Default apps	Apps por defecto
+Which app opens which link or file	Qué aplicación abre cada enlace o archivo
+Wi-Fi	Wi-Fi
+Saved networks and their passwords	Redes guardadas y sus contraseñas
+Fonts	Fuentes
+Fonts you added to Windows	Fuentes que añadiste a Windows
+Theme	Tema
+Wallpaper, accent color, light or dark mode	Fondo, color de énfasis, modo claro u oscuro
+Files	Archivos
+The folders in your profile	Las carpetas de tu perfil
+Unknown	Desconocido
+Made by a different version	Creado por otra versión
+Back up	Hacer copia
+Save this PC to your backup location	Guardar este PC en tu ubicación de copias
+Restore	Restaurar
+Choose a backup, preview it, put it back	Elige una copia, revísala y recupérala
+Verify	Verificar
+Check that the newest backup is healthy	Comprobar que la última copia está bien
+Settings	Ajustes
+Backup location and restore behavior	Ubicación de copias y forma de restaurar
+Help	Ayuda
+Keys and where things are stored	Teclas y dónde se guarda todo
+Quit	Salir
+The background worker stopped. Please restart ditch-windows.	El proceso en segundo plano se detuvo. Reinicia ditch-windows.
+Opening your backups	Abriendo tus copias
+That did not work	Eso no funcionó
+That passphrase does not open this repository.	Esa frase de contraseña no abre este repositorio.
+Stop what is running? Steps that already finished are not undone.	¿Detener lo que está en curso? Los pasos terminados no se deshacen.
+Type a passphrase first.	Escribe primero una frase de contraseña.
+Creating your encrypted repository	Creando tu repositorio cifrado
+Those did not match. Type it twice more.	No coinciden. Escríbela dos veces más.
+Verifying	Verificando
+Choose at least one. Space turns an item on or off.	Elige al menos uno. La barra espaciadora lo activa o desactiva.
+Restore to this PC: {} selected. {}. Continue?	Restaurar en este PC: {} seleccionados. {}. ¿Continuar?
+Backing up	Haciendo la copia
+Reading the backup	Leyendo la copia
+The demo always uses its own temporary location.	La demo siempre usa su propia ubicación temporal.
+Restoring	Restaurando
+Backed up, with gaps	Copia hecha, con huecos
+Backed up	Copia hecha
+demo, all data is made up	demo, todos los datos son inventados
+move	mover
+quit	salir
+back	volver
+continue	continuar
+clear	borrar
+choose	elegir
+on/off	sí/no
+all	todo
+restore	restaurar
+back up	hacer copia
+preview	vista previa
+stop	detener
+scroll	desplazar
+done	listo
+change	cambiar
+Use another drive if you plan to leave or reinstall Windows. A few examples:	Usa otra unidad si vas a dejar o reinstalar Windows. Algunos ejemplos:
+a folder on a USB drive	una carpeta en una unidad USB
+any folder	cualquier carpeta
+S3 storage	almacenamiento S3
+anything rclone supports	todo lo que admite rclone
+Where is the backup you made on Windows? A few examples:	¿Dónde está la copia que hiciste en Windows? Algunos ejemplos:
+Where should your backups go?	¿Dónde quieres guardar tus copias?
+Enter your backup passphrase	Escribe la frase de contraseña de tus copias
+Location: {}	Ubicación: {}
+First time here? Type the passphrase you want to use.	¿Es tu primera vez? Escribe la frase de contraseña que quieras usar.
+Create a passphrase	Crea una frase de contraseña
+There is no backup at this location yet. The passphrase encrypts everything.	Aún no hay ninguna copia aquí. La frase de contraseña lo cifra todo.
+If you lose it, nobody can open the backup. Keep a copy away from this PC.	Si la pierdes, nadie podrá abrir la copia. Guárdala también fuera de este PC.
+Type it once more	Escríbela otra vez
+This makes sure there is no typo.	Así nos aseguramos de que no hay errores.
+What do you want to do?	¿Qué quieres hacer?
+Your backups	Tus copias
+Last backup	Última copia
+Backups: {}	Copias: {}
+No backups yet.	Aún no hay copias.
+Start with Back up.	Empieza con «Hacer copia».
+Make one on Windows first, then come back here.	Haz una primero en Windows y vuelve aquí.
+Welcome to Linux. Choose Restore to bring your things over.	Te damos la bienvenida a Linux. Elige «Restaurar» para traer tus cosas.
+What should be saved?	¿Qué quieres guardar?
+Choose a backup to preview	Elige una copia para revisarla
+There are no backups here yet.	Aquí aún no hay copias.
+Preview: {} from {}	Vista previa: {} del {}
+Nothing has been changed yet.	Todavía no se ha cambiado nada.
+Already on this PC: {}	Ya en este PC: {}
+Stopping and cleaning up	Deteniendo y limpiando
+{}%  {} files, {}	{} %  {} archivos, {}
+yes	sí
+no	no
+Backup location	Ubicación de las copias
+a temporary demo folder	una carpeta temporal de demostración
+Existing files	Archivos que ya existen
+Verify after backup	Verificar después de cada copia
+Reinstall exact app versions	Reinstalar las mismas versiones
+Language	Idioma
+Folders and profiles are in the config file:	Las carpetas y los perfiles están en el archivo de configuración:
+Moving from Windows to Linux	Pasar de Windows a Linux
+1. On Windows, back up to another drive or to cloud storage.	1. En Windows, haz la copia en otra unidad o en la nube.
+2. Verify it, and keep the passphrase somewhere else.	2. Verifícala y guarda la frase de contraseña en otro lugar.
+3. Install Linux, get ditch-windows, and choose the same location.	3. Instala Linux, consigue ditch-windows y elige la misma ubicación.
+4. Choose Restore, look at the preview, then confirm.	4. Elige «Restaurar», mira la vista previa y confirma.
+The same steps work for a fresh Windows.	Los mismos pasos sirven para un Windows recién instalado.
+Good to know	Conviene saber
+A preview never changes anything.	Una vista previa nunca cambia nada.
+On Windows, run as administrator to include files that are open.	En Windows, ejecútalo como administrador para incluir archivos abiertos.
+Files that exist only in OneDrive are left out; they are already online.	Los archivos que solo están en OneDrive no se incluyen; ya están en línea.
+Browser passwords, licenses and drivers are never saved.	Nunca se guardan contraseñas del navegador, licencias ni controladores.
+Where things are	Dónde está todo
+Logs and checklists: {}	Registros y listas: {}
+Guide and source: {}	Guía y código fuente: {}
+This file is different from the one in the backup:	Este archivo es distinto del de la copia:
+restore it, keep yours as .bak	restaurarlo y guardar el tuyo como .bak
+keep yours	conservar el tuyo
+restore this and all others	restaurar este y todos los demás
+keep this and all others	conservar este y todos los demás
+Restore finished	Restauración terminada
+Your backups are healthy	Tus copias están bien

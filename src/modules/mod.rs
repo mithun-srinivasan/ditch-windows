@@ -13,6 +13,7 @@ use std::path::Path;
 use anyhow::Result;
 
 use crate::engine::{Engine, ModulePreview};
+use crate::lang::n;
 use crate::manifest::ModuleStatus;
 
 /// Names as stored in configs and backups, in display order.
@@ -83,13 +84,13 @@ pub fn savable() -> &'static [&'static str] {
 /// Name and one-line description for menus.
 pub fn describe(name: &str) -> (&'static str, &'static str) {
     match name {
-        "winget" => ("Apps", "Installed programs, reinstalled with winget"),
-        "apps" => ("Apps", "Sample app list"),
-        "default-apps" => ("Default apps", "Which app opens which link or file"),
-        "wifi" => ("Wi-Fi", "Saved networks and their passwords"),
-        "fonts" => ("Fonts", "Fonts you added to Windows"),
-        "theme" => ("Theme", "Wallpaper, accent color, light or dark mode"),
-        "files" => ("Files", "The folders in your profile"),
-        _ => ("Unknown", "Made by a different version"),
+        "winget" => (n("Apps"), n("Installed programs, reinstalled with winget")),
+        "apps" => (n("Apps"), n("Sample app list")),
+        "default-apps" => (n("Default apps"), n("Which app opens which link or file")),
+        "wifi" => (n("Wi-Fi"), n("Saved networks and their passwords")),
+        "fonts" => (n("Fonts"), n("Fonts you added to Windows")),
+        "theme" => (n("Theme"), n("Wallpaper, accent color, light or dark mode")),
+        "files" => (n("Files"), n("The folders in your profile")),
+        _ => (n("Unknown"), n("Made by a different version")),
     }
 }

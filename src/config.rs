@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::lang::n;
 use crate::modules::MODULE_NAMES;
 use crate::util;
 
@@ -28,9 +29,9 @@ impl ConflictMode {
     /// The short text shown in Settings and by `config show`.
     pub fn label(self) -> &'static str {
         match self {
-            Self::OverwriteKeepBak => "restore, keep existing as .bak",
-            Self::Skip => "keep existing, skip restored",
-            Self::AskPerItem => "ask for each file",
+            Self::OverwriteKeepBak => n("restore, keep existing as .bak"),
+            Self::Skip => n("keep existing, skip restored"),
+            Self::AskPerItem => n("ask for each file"),
         }
     }
 
@@ -81,6 +82,10 @@ pub struct Config {
     pub verify_after_backup: bool,
     /// Reinstall the exact app versions from the backup instead of the latest.
     pub pin_app_versions: bool,
+    /// Language of the full-screen interface, such as `de`. Empty means the one
+    /// of the system.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub language: String,
 }
 
 impl Default for Config {
@@ -120,6 +125,7 @@ impl Default for Config {
             ask_per_item: false,
             verify_after_backup: false,
             pin_app_versions: false,
+            language: String::new(),
         }
     }
 }

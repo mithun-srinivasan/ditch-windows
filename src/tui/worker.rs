@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use super::Demo;
 use crate::config::Config;
 use crate::engine::{BackupInfo, Engine, Event, ModulePreview, OpenBackup, Outcome};
+use crate::lang::n;
 use crate::manifest::Manifest;
 use crate::restic::{self, Restic, ResticError};
 use crate::restore_files::Choice;
@@ -62,7 +63,7 @@ pub enum Msg {
     /// A restore or a check finished.
     Finished {
         /// Headline of the report.
-        title: String,
+        title: &'static str,
         /// How each module went.
         outcomes: Vec<Outcome>,
         /// A closing line that says where to look next.
@@ -192,7 +193,7 @@ impl Worker<'_> {
                 let backup = self.opened.take().context("choose a backup first")?;
                 let outcomes = self.engine()?.restore(&backup, &names)?;
                 Msg::Finished {
-                    title: "Restore finished".into(),
+                    title: n("Restore finished"),
                     outcomes,
                     hint: format!(
                         "Checklists and the log are in {}",
@@ -203,7 +204,7 @@ impl Worker<'_> {
             Job::Verify => {
                 let (id, outcomes) = self.engine()?.verify(None, false)?;
                 Msg::Finished {
-                    title: "Your backups are healthy".into(),
+                    title: n("Your backups are healthy"),
                     outcomes,
                     hint: format!(
                         "Checked backup {id}. To read back every byte, run ditch-windows verify --read-data"

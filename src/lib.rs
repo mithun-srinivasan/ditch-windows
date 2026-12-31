@@ -16,6 +16,7 @@
 pub mod config;
 pub mod demo;
 pub mod engine;
+pub mod lang;
 pub mod manifest;
 pub mod modules;
 pub mod paths;

@@ -24,6 +24,14 @@ pub fn installed_programs() -> Vec<Program> {
     Vec::new()
 }
 
+/// The language of the system, such as `de_DE.UTF-8`.
+pub fn locale() -> String {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
+        .unwrap_or_default()
+}
+
 /// A personal folder such as Documents, which many systems translate:
 /// `~/Dokumente` in German, for example.
 pub fn known_folder(name: &str) -> Option<PathBuf> {

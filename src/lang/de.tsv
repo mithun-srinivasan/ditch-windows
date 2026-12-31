@@ -1,0 +1,127 @@
+same as the system	wie das System
+restore, keep existing as .bak	wiederherstellen, vorhandene als .bak behalten
+keep existing, skip restored	vorhandene behalten, nicht wiederherstellen
+ask for each file	bei jeder Datei fragen
+Existing files that differ are kept as .bak	Abweichende vorhandene Dateien bleiben als .bak erhalten
+Existing files are left as they are	Vorhandene Dateien bleiben, wie sie sind
+You are asked about each existing file that differs	Bei jeder abweichenden Datei wird gefragt
+Apps	Apps
+Installed programs, reinstalled with winget	Installierte Programme, neu installiert mit winget
+Sample app list	Beispielliste mit Apps
+Default apps	Standard-Apps
+Which app opens which link or file	Welche App welchen Link oder Dateityp öffnet
+Wi-Fi	WLAN
+Saved networks and their passwords	Gespeicherte Netzwerke und ihre Passwörter
+Fonts	Schriften
+Fonts you added to Windows	Schriften, die du zu Windows hinzugefügt hast
+Theme	Design
+Wallpaper, accent color, light or dark mode	Hintergrundbild, Akzentfarbe, heller oder dunkler Modus
+Files	Dateien
+The folders in your profile	Die Ordner in deinem Profil
+Unknown	Unbekannt
+Made by a different version	Von einer anderen Version erstellt
+Back up	Sichern
+Save this PC to your backup location	Diesen PC am Sicherungsort speichern
+Restore	Wiederherstellen
+Choose a backup, preview it, put it back	Sicherung wählen, ansehen und zurückholen
+Verify	Prüfen
+Check that the newest backup is healthy	Prüfen, ob die neueste Sicherung in Ordnung ist
+Settings	Einstellungen
+Backup location and restore behavior	Sicherungsort und Verhalten beim Wiederherstellen
+Help	Hilfe
+Keys and where things are stored	Tasten und wo alles gespeichert ist
+Quit	Beenden
+The background worker stopped. Please restart ditch-windows.	Der Hintergrundprozess wurde beendet. Bitte starte ditch-windows neu.
+Opening your backups	Deine Sicherungen werden geöffnet
+That did not work	Das hat nicht geklappt
+That passphrase does not open this repository.	Diese Passphrase öffnet den Speicher nicht.
+Stop what is running? Steps that already finished are not undone.	Laufenden Vorgang abbrechen? Fertige Schritte werden nicht rückgängig gemacht.
+Type a passphrase first.	Gib zuerst eine Passphrase ein.
+Creating your encrypted repository	Dein verschlüsselter Speicher wird angelegt
+Those did not match. Type it twice more.	Das stimmte nicht überein. Gib sie noch zweimal ein.
+Verifying	Wird geprüft
+Choose at least one. Space turns an item on or off.	Wähle mindestens eines. Die Leertaste schaltet es an oder aus.
+Restore to this PC: {} selected. {}. Continue?	Auf diesem PC wiederherstellen: {} ausgewählt. {}. Fortfahren?
+Backing up	Wird gesichert
+Reading the backup	Sicherung wird gelesen
+The demo always uses its own temporary location.	Die Demo benutzt immer ihren eigenen temporären Ort.
+Restoring	Wird wiederhergestellt
+Backed up, with gaps	Gesichert, mit Lücken
+Backed up	Gesichert
+demo, all data is made up	Demo, alle Daten sind erfunden
+move	bewegen
+quit	beenden
+back	zurück
+continue	weiter
+clear	leeren
+choose	wählen
+on/off	an/aus
+all	alle
+restore	wiederherstellen
+back up	sichern
+preview	Vorschau
+stop	abbrechen
+scroll	blättern
+done	fertig
+change	ändern
+Use another drive if you plan to leave or reinstall Windows. A few examples:	Nimm ein anderes Laufwerk, wenn du Windows verlassen oder neu installieren willst. Beispiele:
+a folder on a USB drive	ein Ordner auf einem USB-Laufwerk
+any folder	ein beliebiger Ordner
+S3 storage	S3-Speicher
+anything rclone supports	alles, was rclone unterstützt
+Where is the backup you made on Windows? A few examples:	Wo ist die Sicherung, die du unter Windows gemacht hast? Beispiele:
+Where should your backups go?	Wo sollen deine Sicherungen liegen?
+Enter your backup passphrase	Gib deine Passphrase ein
+Location: {}	Ort: {}
+First time here? Type the passphrase you want to use.	Zum ersten Mal hier? Gib die Passphrase ein, die du benutzen willst.
+Create a passphrase	Passphrase festlegen
+There is no backup at this location yet. The passphrase encrypts everything.	Hier gibt es noch keine Sicherung. Die Passphrase verschlüsselt alles.
+If you lose it, nobody can open the backup. Keep a copy away from this PC.	Ohne sie kann niemand die Sicherung öffnen. Bewahre eine Kopie außerhalb dieses PCs auf.
+Type it once more	Noch einmal eingeben
+This makes sure there is no typo.	So ist sicher, dass du dich nicht vertippt hast.
+What do you want to do?	Was möchtest du tun?
+Your backups	Deine Sicherungen
+Last backup	Letzte Sicherung
+Backups: {}	Sicherungen: {}
+No backups yet.	Noch keine Sicherungen.
+Start with Back up.	Beginne mit „Sichern“.
+Make one on Windows first, then come back here.	Mach zuerst eine unter Windows und komm dann wieder.
+Welcome to Linux. Choose Restore to bring your things over.	Willkommen bei Linux. Mit „Wiederherstellen“ holst du deine Sachen herüber.
+What should be saved?	Was soll gesichert werden?
+Choose a backup to preview	Wähle eine Sicherung für die Vorschau
+There are no backups here yet.	Hier gibt es noch keine Sicherungen.
+Preview: {} from {}	Vorschau: {} vom {}
+Nothing has been changed yet.	Bisher wurde nichts verändert.
+Already on this PC: {}	Schon auf diesem PC: {}
+Stopping and cleaning up	Wird abgebrochen und aufgeräumt
+{}%  {} files, {}	{} %  {} Dateien, {}
+yes	ja
+no	nein
+Backup location	Sicherungsort
+a temporary demo folder	ein temporärer Demo-Ordner
+Existing files	Vorhandene Dateien
+Verify after backup	Nach dem Sichern prüfen
+Reinstall exact app versions	Genau dieselben App-Versionen
+Language	Sprache
+Folders and profiles are in the config file:	Ordner und Profile stehen in der Konfigurationsdatei:
+Moving from Windows to Linux	Von Windows zu Linux umziehen
+1. On Windows, back up to another drive or to cloud storage.	1. Sichere unter Windows auf ein anderes Laufwerk oder in die Cloud.
+2. Verify it, and keep the passphrase somewhere else.	2. Prüfe die Sicherung und bewahre die Passphrase woanders auf.
+3. Install Linux, get ditch-windows, and choose the same location.	3. Installiere Linux, hole ditch-windows und wähle denselben Ort.
+4. Choose Restore, look at the preview, then confirm.	4. Wähle „Wiederherstellen“, sieh dir die Vorschau an und bestätige.
+The same steps work for a fresh Windows.	Dieselben Schritte gelten für ein frisches Windows.
+Good to know	Gut zu wissen
+A preview never changes anything.	Eine Vorschau verändert nie etwas.
+On Windows, run as administrator to include files that are open.	Unter Windows als Administrator starten, um auch geöffnete Dateien zu sichern.
+Files that exist only in OneDrive are left out; they are already online.	Dateien, die nur in OneDrive liegen, fehlen; sie sind schon online.
+Browser passwords, licenses and drivers are never saved.	Browser-Passwörter, Lizenzen und Treiber werden nie gesichert.
+Where things are	Wo alles liegt
+Logs and checklists: {}	Protokolle und Checklisten: {}
+Guide and source: {}	Anleitung und Quellcode: {}
+This file is different from the one in the backup:	Diese Datei ist anders als die in der Sicherung:
+restore it, keep yours as .bak	wiederherstellen, deine als .bak behalten
+keep yours	deine behalten
+restore this and all others	diese und alle weiteren wiederherstellen
+keep this and all others	diese und alle weiteren behalten
+Restore finished	Wiederherstellung fertig
+Your backups are healthy	Deine Sicherungen sind in Ordnung

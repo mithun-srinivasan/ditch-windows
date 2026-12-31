@@ -17,6 +17,7 @@ use ratatui::crossterm::event::{
 
 use crate::config::{Config, Profile};
 use crate::engine::{BackupInfo, Engine, Event, ModulePreview, Sink, State};
+use crate::lang::{self, n, t, tf};
 use crate::manifest::Manifest;
 use crate::restic::{Progress, Restic};
 use crate::restore_files::Choice;
@@ -198,12 +199,12 @@ pub struct App {
 
 /// The main menu, as name and description. `home_key` relies on the order.
 pub const HOME_MENU: [(&str, &str); 6] = [
-    ("Back up", "Save this PC to your backup location"),
-    ("Restore", "Choose a backup, preview it, put it back"),
-    ("Verify", "Check that the newest backup is healthy"),
-    ("Settings", "Backup location and restore behavior"),
-    ("Help", "Keys and where things are stored"),
-    ("Quit", ""),
+    (n("Back up"), n("Save this PC to your backup location")),
+    (n("Restore"), n("Choose a backup, preview it, put it back")),
+    (n("Verify"), n("Check that the newest backup is healthy")),
+    (n("Settings"), n("Backup location and restore behavior")),
+    (n("Help"), n("Keys and where things are stored")),
+    (n("Quit"), ""),
 ];
 
 /// Shows the interface until the user quits.
@@ -213,6 +214,7 @@ pub fn run(demo: Option<Demo>) -> Result<()> {
     } else {
         Config::load(&paths::config_file())?
     };
+    lang::set(&config.language);
     let env_pass = if demo.is_some() {
         Some(demo::PASSPHRASE.to_string())
     } else {
@@ -312,7 +314,7 @@ impl App {
         self.go(Screen::Busy);
         proc::reset_cancel();
         if self.jobs.send(job).is_err() {
-            self.fail("The background worker stopped. Please restart ditch-windows.".into());
+            self.fail(t("The background worker stopped. Please restart ditch-windows.").into());
         }
     }
 
@@ -320,7 +322,7 @@ impl App {
     fn unlock(&mut self, password: String) {
         let config = self.config.clone();
         self.start(
-            "Opening your backups",
+            t("Opening your backups"),
             &[],
             worker::Job::Unlock { config, password },
         );
@@ -329,7 +331,7 @@ impl App {
     /// Shows a problem as a report.
     fn fail(&mut self, text: String) {
         self.report = Report {
-            title: "That did not work".into(),
+            title: t("That did not work").into(),
             good: false,
             lines: vec![(Some(State::Failed), String::new(), text)],
             hint: String::new(),
@@ -363,12 +365,14 @@ impl App {
                     first: None,
                     new: false,
                 });
-                self.error = Some("That passphrase does not open this repository.".into());
+                self.error = Some(t("That passphrase does not open this repository.").into());
             }
             Msg::Unlocked(backups) => {
                 self.unlocked = true;
                 self.backups = backups;
                 self.go(Screen::Home);
+                // On Linux, people come to restore.
+                self.cursor = usize::from(!cfg!(windows));
             }
             Msg::BackedUp(manifest, backups) => {
                 self.backups = backups;
@@ -396,7 +400,7 @@ impl App {
                     .iter()
                     .all(|o| matches!(o.state, State::Done | State::Skipped));
                 self.report = Report {
-                    title,
+                    title: t(title).into(),
                     good,
                     hint,
                     lines: outcomes
@@ -467,8 +471,7 @@ impl App {
                 && !self.work.stopping
             {
                 self.popup = Some(Popup::Confirm {
-                    text: "Stop what is running? Steps that already finished are not undone."
-                        .into(),
+                    text: t("Stop what is running? Steps that already finished are not undone.").into(),
                     action: Confirmed::Stop,
                 });
             }
@@ -578,7 +581,7 @@ impl App {
         match key.code {
             KeyCode::Esc => self.ask_location(),
             KeyCode::Enter if self.input.is_empty() => {
-                self.error = Some("Type a passphrase first.".into());
+                self.error = Some(t("Type a passphrase first.").into());
             }
             KeyCode::Enter => {
                 let typed = std::mem::take(&mut self.input);
@@ -591,7 +594,7 @@ impl App {
                     (true, Some(first)) if first == typed => {
                         let config = self.config.clone();
                         self.start(
-                            "Creating your encrypted repository",
+                            t("Creating your encrypted repository"),
                             &[],
                             worker::Job::Create {
                                 config,
@@ -601,7 +604,7 @@ impl App {
                     }
                     (true, Some(_)) => {
                         self.go(Screen::Passphrase { first: None, new });
-                        self.error = Some("Those did not match. Type it twice more.".into());
+                        self.error = Some(t("Those did not match. Type it twice more.").into());
                     }
                 }
             }
@@ -667,7 +670,7 @@ impl App {
             1 => self.go(Screen::Backups),
             2 => {
                 let steps: Vec<String> = Vec::new();
-                self.start("Verifying", &steps, worker::Job::Verify);
+                self.start(t("Verifying"), &steps, worker::Job::Verify);
             }
             3 => self.go(Screen::Settings),
             4 => self.go(Screen::Help),
@@ -705,21 +708,23 @@ impl App {
                 self.error = None;
             }
             KeyCode::Enter if self.picked().is_empty() => {
-                self.error = Some("Choose at least one. Space turns an item on or off.".into());
+                self.error = Some(t("Choose at least one. Space turns an item on or off.").into());
             }
             KeyCode::Enter if self.screen == Screen::Restore => {
                 self.popup = Some(Popup::Confirm {
-                    text: format!(
-                        "Restore {} to this PC? {}.",
-                        crate::util::count(self.picked().len(), "item"),
-                        self.config.conflict_mode.explain()
+                    text: tf(
+                        "Restore to this PC: {} selected. {}. Continue?",
+                        &[
+                            &self.picked().len(),
+                            &t(self.config.conflict_mode.explain()),
+                        ],
                     ),
                     action: Confirmed::Restore,
                 });
             }
             KeyCode::Enter => {
                 let picked = self.picked();
-                self.start("Backing up", &picked, worker::Job::Backup(picked.clone()));
+                self.start(t("Backing up"), &picked, worker::Job::Backup(picked.clone()));
             }
             _ => {}
         }
@@ -736,7 +741,7 @@ impl App {
             KeyCode::Enter => {
                 if let Some(b) = self.backups.get(self.cursor) {
                     let id = b.id.clone();
-                    self.start("Reading the backup", &[], worker::Job::Open(id));
+                    self.start(t("Reading the backup"), &[], worker::Job::Open(id));
                 }
             }
             _ => {}
@@ -745,7 +750,7 @@ impl App {
 
     /// Keys on the settings screen. Changes are saved right away.
     fn settings_key(&mut self, key: KeyEvent) {
-        if self.move_cursor(key.code, 4) {
+        if self.move_cursor(key.code, 5) {
             return;
         }
         match key.code {
@@ -756,13 +761,17 @@ impl App {
                 match self.cursor {
                     0 if self.demo => {
                         self.error =
-                            Some("The demo always uses its own temporary location.".into());
+                            Some(t("The demo always uses its own temporary location.").into());
                         return;
                     }
                     0 => return self.ask_location(),
                     1 => config.conflict_mode = config.conflict_mode.next(),
                     2 => config.verify_after_backup = !config.verify_after_backup,
-                    _ => config.pin_app_versions = !config.pin_app_versions,
+                    3 => config.pin_app_versions = !config.pin_app_versions,
+                    _ => {
+                        config.language = lang::next(&config.language).into();
+                        lang::set(&config.language);
+                    }
                 }
                 if !self.demo
                     && let Err(e) = config.save(&paths::config_file())
@@ -784,7 +793,7 @@ impl App {
                 KeyCode::Char('y') | KeyCode::Char('Y') => match action {
                     Confirmed::Restore => {
                         let picked = self.picked();
-                        self.start("Restoring", &picked, worker::Job::Restore(picked.clone()));
+                        self.start(t("Restoring"), &picked, worker::Job::Restore(picked.clone()));
                     }
                     Confirmed::Stop => {
                         self.work.stopping = true;
@@ -819,9 +828,9 @@ fn backup_report(m: &Manifest) -> Report {
     let modules: &BTreeMap<_, _> = &m.modules;
     Report {
         title: if m.partial {
-            "Backed up, with gaps".into()
+            t("Backed up, with gaps").into()
         } else {
-            "Backed up".into()
+            t("Backed up").into()
         },
         good: !m.partial,
         lines: modules

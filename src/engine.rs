@@ -11,6 +11,7 @@ use chrono::{DateTime, Local, Utc};
 use tempfile::TempDir;
 
 use crate::config::{Config, ConflictMode, Profile};
+use crate::lang::n;
 use crate::manifest::{Manifest, ModuleStatus, SCHEMA_VERSION};
 use crate::modules::Module;
 use crate::restic::{BackupOptions, Progress, Restic, TOOL_TAG};
@@ -566,9 +567,9 @@ impl ConflictMode {
     /// A short sentence for previews.
     pub fn explain(self) -> &'static str {
         match self {
-            Self::OverwriteKeepBak => "Existing files that differ are kept as .bak",
-            Self::Skip => "Existing files are left as they are",
-            Self::AskPerItem => "You are asked about each existing file that differs",
+            Self::OverwriteKeepBak => n("Existing files that differ are kept as .bak"),
+            Self::Skip => n("Existing files are left as they are"),
+            Self::AskPerItem => n("You are asked about each existing file that differs"),
         }
     }
 }

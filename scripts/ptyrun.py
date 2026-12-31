@@ -68,7 +68,7 @@ def demo():
             ("Choose a backup", "\r"),
             ("Preview:", None),
             ("Preview:", "\r"),
-            ("Restore 6 items", "y"),
+            ("Restore to this PC", "y"),
             ("Restore finished", None),
             ("Restore finished", "\r"),
             ("Last backup", "v"),

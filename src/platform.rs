@@ -198,6 +198,14 @@ mod imp {
             .unwrap_or(0)
     }
 
+    /// The language of the system, such as `de-DE`.
+    pub fn locale() -> String {
+        hkcu()
+            .open_subkey(r"Control Panel\International")
+            .and_then(|k| k.get_value("LocaleName"))
+            .unwrap_or_default()
+    }
+
     /// Installed programs by name, without updates and hidden components.
     pub fn installed_programs() -> Vec<Program> {
         /// Where installers list their programs.

@@ -219,7 +219,7 @@ fn every_screen_draws_at_any_size() {
 fn failures_are_shown() {
     let mut h = app();
     h.app.message(worker::Msg::Finished {
-        title: "Restore finished".into(),
+        title: "Restore finished",
         outcomes: vec![Outcome {
             module: "theme".into(),
             state: State::Failed,
@@ -239,6 +239,7 @@ fn snapshot_for_website() {
     let path = std::env::var("DITCH_SNAPSHOT").expect("DITCH_SNAPSHOT");
     let mut h = previewed();
     h.app.demo = false;
+    h.app.unlocked = true;
     h.app.config.repo_url = "E:\\ditch-windows-repo".into();
     std::fs::write(path, to_html(&render(&h.app, 82, 23))).unwrap();
 }
@@ -334,6 +335,20 @@ fn text_is_readable_on_its_background() {
             let least = if line { 3.0 } else { 4.5 };
             assert!(contrast >= least, "{cell:?} has contrast {contrast:.1}");
         }
+    }
+}
+
+#[test]
+fn every_language_fits_the_screen() {
+    for (code, ..) in crate::lang::LANGUAGES {
+        crate::lang::set(code);
+        assert_eq!(gallery().len(), 11);
+        let hints: String = render(&app().app, 80, 24)
+            .content()
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(hints.contains(" q "), "{code}: the key hints are cut off");
     }
 }
 

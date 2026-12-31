@@ -2,16 +2,17 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Color, Modifier, Style, Stylize};
+use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Block, BorderType, Clear, Gauge, Padding, Paragraph, Wrap};
 
 use super::{App, HOME_MENU, Popup, Screen};
 use crate::engine::State;
+use crate::lang::{self, t, tf};
 use crate::modules::describe;
 use crate::paths;
 use crate::storage;
-use crate::util::{count, human_bytes, truncate};
+use crate::util::{human_bytes, truncate};
 
 // From rust-lang.org.
 /// Title bar, cursor and progress.
@@ -21,7 +22,7 @@ pub(super) const PURPLE: Color = Color::Rgb(46, 36, 89);
 // From rustfoundation.org.
 /// Border of questions that change something.
 const RUST: Color = Color::Rgb(211, 69, 22);
-/// Background of pop-ups and of the empty part of the progress bar.
+/// Background of pop-ups, key caps and the empty part of the progress bar.
 const NAVY: Color = Color::Rgb(30, 38, 80);
 /// Things that can be switched or typed.
 const SKY: Color = Color::Rgb(149, 189, 220);
@@ -34,6 +35,10 @@ const BAD: Color = Color::Rgb(255, 154, 117);
 const WARN: Color = YELLOW;
 /// Secondary text.
 const QUIET: Color = Color::Rgb(185, 180, 214);
+/// Frames around content.
+const LINE: Color = Color::Rgb(143, 132, 201);
+/// Background of the selected row.
+const CHOSEN: Color = Color::Rgb(67, 54, 122);
 /// Normal text.
 const TEXT: Color = Color::Rgb(255, 255, 255);
 
@@ -57,8 +62,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
         width,
         ..full
     };
-    let [head, body, foot] = Layout::vertical([
-        Constraint::Length(3),
+    let [head, _, body, foot] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(1),
         Constraint::Min(1),
         Constraint::Length(2),
     ])
@@ -77,42 +83,108 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Screen::Settings => settings(frame, body, app),
         Screen::Help => help(frame, body, app),
     }
-    frame.render_widget(Paragraph::new(keys(app)).fg(QUIET), foot);
+    frame.render_widget(
+        Paragraph::new(key_hints(app)).wrap(Wrap { trim: true }),
+        foot,
+    );
     if let Some(popup) = &app.popup {
         draw_popup(frame, area, popup);
     }
 }
 
-/// The title, and where the backups are.
+/// The title, where the backups are, and the version.
 fn header(frame: &mut Frame, area: Rect, app: &App) {
     let mut title = vec![Span::styled(
         "ditch-windows",
         Style::new().add_modifier(Modifier::BOLD),
     )];
     if app.demo {
-        title.push(Span::raw("  demo, all data is made up"));
+        title.push(Span::raw(format!("  {}", t("demo, all data is made up"))));
     } else if app.unlocked {
         let place = truncate(&storage::redact(&app.config.repo_url), 60);
         title.push(Span::raw(format!("  {place}")));
     }
-    frame.render_widget(Paragraph::new(Line::from(title)), area);
+    let version = concat!("v", env!("CARGO_PKG_VERSION"));
+    let [left, right] = Layout::horizontal([
+        Constraint::Min(1),
+        Constraint::Length(version.len() as u16),
+    ])
+    .areas(area);
+    frame.render_widget(Paragraph::new(Line::from(title)), left);
+    frame.render_widget(Paragraph::new(version), right);
 }
 
-/// The key hints at the bottom.
-fn keys(app: &App) -> &'static str {
+/// The keys that work on the current screen, and what they do.
+fn keys(app: &App) -> Vec<(&'static str, &'static str)> {
+    let moves = ("↑↓", t("move"));
+    let quit = ("q", t("quit"));
+    let back = ("esc", t("back"));
     match app.screen {
-        Screen::Location | Screen::Passphrase { .. } => {
-            "enter continue   ctrl+u clear   esc back   ctrl+c quit"
+        Screen::Location | Screen::Passphrase { .. } => vec![
+            ("enter", t("continue")),
+            ("ctrl+u", t("clear")),
+            back,
+            ("ctrl+c", t("quit")),
+        ],
+        Screen::Home => vec![moves, ("enter", t("choose")), quit],
+        Screen::PickBackup | Screen::Restore => vec![
+            moves,
+            ("space", t("on/off")),
+            ("a", t("all")),
+            if app.screen == Screen::Restore {
+                ("enter", t("restore"))
+            } else {
+                ("enter", t("back up"))
+            },
+            back,
+        ],
+        Screen::Backups if app.backups.is_empty() => vec![back, quit],
+        Screen::Backups => vec![moves, ("enter", t("preview")), back, quit],
+        Screen::Busy => vec![("esc", t("stop"))],
+        Screen::Report | Screen::Help => {
+            vec![("↑↓", t("scroll")), ("enter", t("done")), quit]
         }
-        Screen::Home => "↑↓ move   enter choose   b back up   r restore   v verify   q quit",
-        Screen::PickBackup => "↑↓ move   space on/off   a all   enter back up   esc back",
-        Screen::Restore => "↑↓ move   space on/off   a all   enter restore   esc back",
-        Screen::Backups if app.backups.is_empty() => "esc back   q quit",
-        Screen::Backups => "↑↓ move   enter preview   esc back   q quit",
-        Screen::Busy => "esc stop",
-        Screen::Report | Screen::Help => "↑↓ scroll   enter done   q quit",
-        Screen::Settings => "↑↓ move   enter change   esc back   q quit",
+        Screen::Settings => vec![moves, ("enter", t("change")), back, quit],
     }
+}
+
+/// The key hints at the bottom, each key drawn like a key cap.
+fn key_hints(app: &App) -> Line<'static> {
+    let mut spans = Vec::new();
+    for (key, label) in keys(app) {
+        spans.push(cap(key));
+        spans.push(Span::styled(
+            format!(" {label}   "),
+            Style::new().fg(QUIET),
+        ));
+    }
+    Line::from(spans)
+}
+
+/// A key cap.
+fn cap(key: &str) -> Span<'static> {
+    Span::styled(
+        format!(" {key} "),
+        Style::new()
+            .fg(YELLOW)
+            .bg(NAVY)
+            .add_modifier(Modifier::BOLD),
+    )
+}
+
+/// Draws a frame with a title and returns the space inside.
+fn panel(frame: &mut Frame, area: Rect, title: &str, color: Color) -> Rect {
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(Style::new().fg(LINE))
+        .title(Span::styled(
+            format!(" {title} "),
+            Style::new().fg(color).add_modifier(Modifier::BOLD),
+        ))
+        .padding(Padding::new(1, 1, 1, 0));
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+    inner
 }
 
 /// A bold line.
@@ -145,7 +217,7 @@ fn error_line(app: &App) -> Line<'static> {
 fn field(frame: &mut Frame, area: Rect, value: &str) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(SKY))
+        .border_style(Style::new().fg(YELLOW))
         .padding(Padding::horizontal(1));
     let inner = block.inner(area);
     // Keep the end of long input visible.
@@ -157,10 +229,20 @@ fn field(frame: &mut Frame, area: Rect, value: &str) {
     frame.set_cursor_position((cursor.min(inner.right().saturating_sub(1)), inner.y));
 }
 
-/// An introduction, a text field, and room for an error.
-fn form(frame: &mut Frame, area: Rect, app: &App, intro: Vec<Line<'static>>, value: &str) {
+/// A titled panel with an introduction, a text field, and room for an error.
+fn form(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    title: &str,
+    intro: Vec<Line<'static>>,
+    value: &str,
+) {
+    let area = panel(frame, area, title, TEXT);
+    let wide = usize::from(area.width.max(1));
+    let rows: usize = intro.iter().map(|l| l.width() / wide + 1).sum();
     let [top, input, bottom] = Layout::vertical([
-        Constraint::Length(intro.len() as u16 + 1),
+        Constraint::Length(rows as u16 + 1),
         Constraint::Length(3),
         Constraint::Min(1),
     ])
@@ -170,95 +252,153 @@ fn form(frame: &mut Frame, area: Rect, app: &App, intro: Vec<Line<'static>>, val
     text(frame, bottom, vec![error_line(app)]);
 }
 
-/// Asks where backups should go.
+/// Asks where backups should go, or where they are.
 fn location(frame: &mut Frame, area: Rect, app: &App) {
-    let intro = vec![
-        heading("Where should your backups go?"),
-        Line::default(),
-        Line::raw("Use another drive if you plan to reinstall Windows. A few examples:"),
-        quiet("  E:                              a folder on a USB drive"),
-        quiet("  D:\\Backups\\my-pc                 any folder"),
-        quiet("  s3:s3.amazonaws.com/bucket/pc   S3 storage"),
-        quiet("  rclone:gdrive:pc                anything rclone supports"),
-    ];
-    form(frame, area, app, intro, &app.input);
+    let example = |place: &str, about: &str| quiet(format!("  {place:<33}{about}"));
+    let intro = if cfg!(windows) {
+        vec![
+            Line::raw(t(
+                "Use another drive if you plan to leave or reinstall Windows. A few examples:",
+            )),
+            Line::default(),
+            example("E:", t("a folder on a USB drive")),
+            example(r"D:\Backups\my-pc", t("any folder")),
+            example("s3:s3.amazonaws.com/bucket/pc", t("S3 storage")),
+            example("rclone:gdrive:pc", t("anything rclone supports")),
+        ]
+    } else {
+        vec![
+            Line::raw(t(
+                "Where is the backup you made on Windows? A few examples:",
+            )),
+            Line::default(),
+            example(
+                "/media/me/USB/ditch-windows-repo",
+                t("a folder on a USB drive"),
+            ),
+            example("s3:s3.amazonaws.com/bucket/pc", t("S3 storage")),
+            example("rclone:gdrive:pc", t("anything rclone supports")),
+        ]
+    };
+    let title = t("Where should your backups go?");
+    form(frame, area, app, title, intro, &app.input);
 }
 
 /// Asks for a passphrase: an existing one, a new one, or the new one again.
 fn passphrase(frame: &mut Frame, area: Rect, app: &App, again: bool, new: bool) {
-    let place = truncate(&storage::redact(&app.config.repo_url), 70);
-    let intro = match (new, again) {
-        (false, _) => vec![
-            heading("Enter your backup passphrase"),
-            Line::default(),
-            quiet(format!("Location: {place}")),
-            quiet("First time here? Type the passphrase you want to use."),
-        ],
-        (true, false) => vec![
-            heading("Create a passphrase"),
-            Line::default(),
-            Line::raw(
-                "There is no backup at this location yet. The passphrase encrypts everything.",
-            ),
-            Line::styled(
-                "If you lose it, nobody can open the backup. Keep a copy away from this PC.",
-                Style::new().fg(WARN),
-            ),
-        ],
-        (true, true) => vec![
-            heading("Type it once more"),
-            Line::default(),
-            Line::raw("This makes sure there is no typo."),
-        ],
+    let place = truncate(&storage::redact(&app.config.repo_url), 60);
+    let (title, intro) = match (new, again) {
+        (false, _) => (
+            t("Enter your backup passphrase"),
+            vec![
+                quiet(tf("Location: {}", &[&place])),
+                quiet(t(
+                    "First time here? Type the passphrase you want to use.",
+                )),
+            ],
+        ),
+        (true, false) => (
+            t("Create a passphrase"),
+            vec![
+                Line::raw(t(
+                    "There is no backup at this location yet. The passphrase encrypts everything.",
+                )),
+                Line::styled(
+                    t(
+                        "If you lose it, nobody can open the backup. Keep a copy away from this PC.",
+                    ),
+                    Style::new().fg(WARN),
+                ),
+            ],
+        ),
+        (true, true) => (
+            t("Type it once more"),
+            vec![Line::raw(t("This makes sure there is no typo."))],
+        ),
     };
-    form(
-        frame,
-        area,
-        app,
-        intro,
-        &"•".repeat(app.input.chars().count()),
-    );
+    let dots = "•".repeat(app.input.chars().count());
+    form(frame, area, app, title, intro, &dots);
 }
 
-/// A row with a cursor bar.
-fn row(selected: bool, spans: Vec<Span<'static>>) -> Line<'static> {
+/// A row of a list. The selected one is highlighted across the whole width.
+fn row(selected: bool, width: u16, spans: Vec<Span<'static>>) -> Line<'static> {
     let mut all = vec![Span::styled(
         if selected { "▌ " } else { "  " },
         Style::new().fg(YELLOW),
     )];
     all.extend(spans);
-    let line = Line::from(all);
+    let mut line = Line::from(all);
     if selected {
-        line.add_modifier(Modifier::BOLD)
-    } else {
-        line
+        let missing = usize::from(width).saturating_sub(line.width());
+        line.push_span(Span::raw(" ".repeat(missing)));
+        for span in &mut line.spans {
+            if span.style.bg.is_none() {
+                span.style = span.style.bg(CHOSEN);
+            }
+            span.style = span.style.add_modifier(Modifier::BOLD);
+        }
     }
+    line
 }
 
-/// The main menu, with the date of the last backup.
+/// The main menu, next to a summary of the backups when there is room.
 fn home(frame: &mut Frame, area: Rect, app: &App) {
-    let mut lines = vec![match app.backups.first() {
-        Some(b) => Line::from(vec![
-            Span::styled("Last backup ", Style::new().add_modifier(Modifier::BOLD)),
-            Span::raw(b.time.format("%A %e %B %Y, %H:%M").to_string()),
-            Span::styled(
-                format!("   {} in total", count(app.backups.len(), "backup")),
-                Style::new().fg(QUIET),
-            ),
-        ]),
-        None => Line::styled("No backups yet. Start with Back up.", Style::new().fg(WARN)),
-    }];
-    lines.push(Line::default());
-    for (i, (name, about)) in HOME_MENU.iter().enumerate() {
+    let wide = area.width >= 72;
+    let [left, right] = if wide {
+        Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)])
+            .spacing(1)
+            .areas(area)
+    } else {
+        Layout::vertical([Constraint::Length(11), Constraint::Min(0)]).areas(area)
+    };
+    let menu = panel(frame, left, t("What do you want to do?"), TEXT);
+    let mut lines = Vec::new();
+    for (i, (key, (name, _))) in ["b", "r", "v", "s", "?", "q"]
+        .into_iter()
+        .zip(HOME_MENU)
+        .enumerate()
+    {
         lines.push(row(
             i == app.cursor,
-            vec![
-                Span::raw(format!("{name:<12}")),
-                Span::styled(*about, Style::new().fg(QUIET)),
-            ],
+            menu.width,
+            vec![cap(key), Span::raw(format!("  {}", t(name)))],
         ));
     }
-    text(frame, area, lines);
+    lines.push(Line::default());
+    let about = HOME_MENU.get(app.cursor).map_or("", |(_, about)| about);
+    if !about.is_empty() {
+        lines.push(quiet(t(about)));
+    }
+    text(frame, menu, lines);
+
+    let status = panel(frame, right, t("Your backups"), TEXT);
+    let mut lines = match app.backups.first() {
+        Some(b) => vec![
+            Line::styled(t("Last backup"), Style::new().fg(QUIET)),
+            Line::styled(
+                b.time.format("%Y-%m-%d %H:%M").to_string(),
+                Style::new().fg(YELLOW).add_modifier(Modifier::BOLD),
+            ),
+            Line::raw(truncate(&b.hostname, 40)),
+            Line::default(),
+            quiet(tf("Backups: {}", &[&app.backups.len()])),
+        ],
+        None => vec![
+            Line::styled(t("No backups yet."), Style::new().fg(WARN)),
+            quiet(if cfg!(windows) {
+                t("Start with Back up.")
+            } else {
+                t("Make one on Windows first, then come back here.")
+            }),
+        ],
+    };
+    if !cfg!(windows) && !app.backups.is_empty() {
+        lines.push(Line::default());
+        lines.push(Line::raw(t(
+            "Welcome to Linux. Choose Restore to bring your things over.",
+        )));
+    }
+    text(frame, status, lines);
 }
 
 /// A box that is ticked or not.
@@ -278,7 +418,8 @@ fn scrolled(frame: &mut Frame, area: Rect, lines: Vec<Line<'static>>, focus: usi
 
 /// Chooses what to back up.
 fn pick_backup(frame: &mut Frame, area: Rect, app: &App) {
-    let mut lines = vec![heading("What should be saved?"), Line::default()];
+    let area = panel(frame, area, t("What should be saved?"), TEXT);
+    let mut lines = Vec::new();
     for (i, p) in app.picks.iter().enumerate() {
         let (title, about) = describe(&p.name);
         let about = if p.name == "files" && !app.demo {
@@ -287,33 +428,34 @@ fn pick_backup(frame: &mut Frame, area: Rect, app: &App) {
                 .map(|(_, p)| p.include_globs.join(", "))
                 .unwrap_or_default()
         } else {
-            about.to_string()
+            t(about).to_string()
         };
         lines.push(row(
             i == app.cursor,
+            area.width,
             vec![
                 checkbox(p.on),
-                Span::raw(format!("{title:<14}")),
+                Span::raw(format!("{:<18}", t(title))),
                 Span::styled(about, Style::new().fg(QUIET)),
             ],
         ));
     }
     lines.push(Line::default());
     lines.push(error_line(app));
-    scrolled(frame, area, lines, app.cursor + 2);
+    scrolled(frame, area, lines, app.cursor);
 }
 
 /// Chooses which backup to look at.
 fn backups(frame: &mut Frame, area: Rect, app: &App) {
-    let mut lines = vec![heading("Choose a backup to preview"), Line::default()];
+    let area = panel(frame, area, t("Choose a backup to preview"), TEXT);
+    let mut lines = Vec::new();
     if app.backups.is_empty() {
-        lines.push(Line::raw(
-            "There are no backups here yet. Go back and choose Back up.",
-        ));
+        lines.push(Line::raw(t("There are no backups here yet.")));
     }
     for (i, b) in app.backups.iter().enumerate() {
         lines.push(row(
             i == app.cursor,
+            area.width,
             vec![
                 Span::raw(b.time.format("%Y-%m-%d %H:%M   ").to_string()),
                 Span::raw(format!("{:<18}", truncate(&b.hostname, 17))),
@@ -321,57 +463,47 @@ fn backups(frame: &mut Frame, area: Rect, app: &App) {
             ],
         ));
     }
-    scrolled(frame, area, lines, app.cursor + 2);
+    scrolled(frame, area, lines, app.cursor);
 }
 
 /// The preview, and the choice of what to restore.
 fn restore(frame: &mut Frame, area: Rect, app: &App) {
-    let mut lines = Vec::new();
-    if let Some(m) = &app.manifest {
-        lines.push(heading(&format!(
+    let title = app.manifest.as_ref().map_or_else(String::new, |m| {
+        let time = m.started_utc.with_timezone(&chrono::Local);
+        tf(
             "Preview: {} from {}",
-            m.hostname,
-            m.started_utc
-                .with_timezone(&chrono::Local)
-                .format("%Y-%m-%d %H:%M")
-        )));
-        lines.push(quiet("Nothing has been changed yet."));
-        lines.push(Line::default());
-    }
+            &[&m.hostname, &time.format("%Y-%m-%d %H:%M")],
+        )
+    });
+    let area = panel(frame, area, &title, TEXT);
+    let mut lines = vec![quiet(t("Nothing has been changed yet.")), Line::default()];
     let mut focus = 0;
     for (i, p) in app.previews.iter().enumerate() {
         if i == app.cursor {
             focus = lines.len();
         }
-        let title = Span::raw(format!("{:<14}", describe(&p.name).0));
+        let title = Span::raw(format!("{:<18}", t(describe(&p.name).0)));
         let on = app.picks.get(i).is_some_and(|p| p.on);
-        match &p.unavailable {
-            Some(why) => lines.push(row(
-                i == app.cursor,
-                vec![
-                    Span::styled(" -  ", Style::new().fg(QUIET)),
-                    title,
-                    Span::styled(why.clone(), Style::new().fg(WARN)),
-                ],
-            )),
-            None => lines.push(row(
-                i == app.cursor,
-                vec![checkbox(on), title, Span::raw(p.details.clone())],
-            )),
-        }
-        let indent = " ".repeat(20);
+        let spans = match &p.unavailable {
+            Some(why) => vec![
+                Span::styled(" -  ", Style::new().fg(QUIET)),
+                title,
+                Span::styled(why.clone(), Style::new().fg(WARN)),
+            ],
+            None => vec![checkbox(on), title, Span::raw(p.details.clone())],
+        };
+        lines.push(row(i == app.cursor, area.width, spans));
+        let indent = " ".repeat(24);
         if p.existing > 0 {
-            lines.push(quiet(format!(
-                "{indent}{} already on this PC",
-                count(p.existing as usize, "file")
-            )));
+            let existing = tf("Already on this PC: {}", &[&p.existing]);
+            lines.push(quiet(format!("{indent}{existing}")));
         }
         for note in &p.notes {
             lines.push(quiet(format!("{indent}{note}")));
         }
     }
     lines.push(Line::default());
-    lines.push(quiet(format!("{}.", app.config.conflict_mode.explain())));
+    lines.push(quiet(format!("{}.", t(app.config.conflict_mode.explain()))));
     lines.push(error_line(app));
     scrolled(frame, area, lines, focus);
 }
@@ -392,37 +524,50 @@ fn mark(state: Option<State>, current: bool) -> Span<'static> {
 /// Work in progress: the steps, a progress bar and the latest messages.
 fn busy(frame: &mut Frame, area: Rect, app: &App) {
     let work = &app.work;
+    let title = if work.stopping {
+        t("Stopping and cleaning up")
+    } else {
+        &work.title
+    };
+    let area = panel(frame, area, title, TEXT);
+    let steps = work.steps.len() as u16;
     let [top, bar, log] = Layout::vertical([
-        Constraint::Length(work.steps.len() as u16 + 3),
+        Constraint::Length(if steps == 0 { 0 } else { steps + 1 }),
         Constraint::Length(2),
         Constraint::Min(1),
     ])
     .areas(area);
-    let title = if work.stopping {
-        "Stopping and cleaning up".to_string()
-    } else {
-        work.title.clone()
-    };
-    let mut lines = vec![heading(&title), Line::default()];
-    for (name, state) in &work.steps {
-        let current = work.current.as_deref() == Some(name);
-        lines.push(Line::from(vec![
-            mark(*state, current),
-            Span::raw(describe(name).0),
-        ]));
-    }
+    let lines = work
+        .steps
+        .iter()
+        .map(|(name, state)| {
+            let current = work.current.as_deref() == Some(name);
+            let style = if current {
+                Style::new().add_modifier(Modifier::BOLD)
+            } else {
+                Style::new()
+            };
+            Line::from(vec![
+                mark(*state, current),
+                Span::styled(t(describe(name).0), style),
+            ])
+        })
+        .collect();
     text(frame, top, lines);
     if let Some(p) = &work.progress {
         let [gauge, _] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(bar);
+        let fraction = p.fraction.clamp(0.0, 1.0);
         frame.render_widget(
             Gauge::default()
                 .gauge_style(Style::new().fg(YELLOW).bg(NAVY))
-                .ratio(p.fraction.clamp(0.0, 1.0))
-                .label(format!(
-                    "{:.0}%  {}, {}",
-                    p.fraction.clamp(0.0, 1.0) * 100.0,
-                    count(p.files as usize, "file"),
-                    human_bytes(p.bytes)
+                .ratio(fraction)
+                .label(tf(
+                    "{}%  {} files, {}",
+                    &[
+                        &format!("{:.0}", fraction * 100.0),
+                        &p.files,
+                        &human_bytes(p.bytes),
+                    ],
                 )),
             gauge,
         );
@@ -440,19 +585,13 @@ fn busy(frame: &mut Frame, area: Rect, app: &App) {
 /// The result of a job, one line for each module.
 fn report(frame: &mut Frame, area: Rect, app: &App) {
     let r = &app.report;
-    let color = if r.good { GOOD } else { WARN };
-    let mut lines = vec![
-        Line::styled(
-            r.title.clone(),
-            Style::new().fg(color).add_modifier(Modifier::BOLD),
-        ),
-        Line::default(),
-    ];
+    let area = panel(frame, area, &r.title, if r.good { GOOD } else { WARN });
+    let mut lines = Vec::new();
     for (state, name, detail) in &r.lines {
         let mut spans = vec![mark(*state, false)];
         if !name.is_empty() {
             spans.push(Span::styled(
-                format!("{:<14}", describe(name).0),
+                format!("{:<18}", t(describe(name).0)),
                 Style::new().add_modifier(Modifier::BOLD),
             ));
         }
@@ -467,38 +606,44 @@ fn report(frame: &mut Frame, area: Rect, app: &App) {
 
 /// The settings and their current values.
 fn settings(frame: &mut Frame, area: Rect, app: &App) {
-    let yes = |b: bool| if b { "yes" } else { "no" }.to_string();
+    let area = panel(frame, area, t("Settings"), TEXT);
+    let yes = |b: bool| if b { t("yes") } else { t("no") }.to_string();
     let rows = [
         (
-            "Backup location",
+            t("Backup location"),
             if app.demo {
-                "a temporary demo folder".into()
+                t("a temporary demo folder").into()
             } else {
-                truncate(&storage::redact(&app.config.repo_url), 54)
+                truncate(&storage::redact(&app.config.repo_url), 44)
             },
         ),
         (
-            "Existing files",
-            app.config.conflict_mode.label().to_string(),
+            t("Existing files"),
+            t(app.config.conflict_mode.label()).to_string(),
         ),
-        ("Verify after backup", yes(app.config.verify_after_backup)),
         (
-            "Reinstall exact app versions",
+            t("Verify after backup"),
+            yes(app.config.verify_after_backup),
+        ),
+        (
+            t("Reinstall exact app versions"),
             yes(app.config.pin_app_versions),
         ),
+        (t("Language"), lang::name(&app.config.language).to_string()),
     ];
-    let mut lines = vec![heading("Settings"), Line::default()];
+    let mut lines = Vec::new();
     for (i, (name, value)) in rows.into_iter().enumerate() {
         lines.push(row(
             i == app.cursor,
+            area.width,
             vec![
-                Span::raw(format!("{name:<30}")),
+                Span::raw(format!("{name:<36}")),
                 Span::styled(value, Style::new().fg(SKY)),
             ],
         ));
     }
     lines.push(Line::default());
-    lines.push(quiet("Folders and profiles are in the config file:"));
+    lines.push(quiet(t("Folders and profiles are in the config file:")));
     lines.push(quiet(paths::config_file().display().to_string()));
     lines.push(Line::default());
     lines.push(error_line(app));
@@ -507,25 +652,42 @@ fn settings(frame: &mut Frame, area: Rect, app: &App) {
 
 /// A short guide.
 fn help(frame: &mut Frame, area: Rect, app: &App) {
+    let area = panel(frame, area, t("Help"), TEXT);
     let lines = vec![
-        heading("Moving to a fresh Windows"),
-        Line::raw("1. Back up to another drive or to cloud storage."),
-        Line::raw("2. Verify it, and keep the passphrase somewhere other than this PC."),
-        Line::raw("3. Reinstall Windows, get ditch-windows, choose the same location."),
-        Line::raw("4. Choose Restore, look at the preview, then confirm."),
-        Line::default(),
-        heading("Good to know"),
-        Line::raw("A preview never changes anything."),
-        Line::raw("Run as administrator to include files that are open in other apps."),
-        Line::raw("Files that exist only in OneDrive are left out; they are already online."),
-        Line::raw("Browser passwords, licenses and drivers are never saved."),
-        Line::default(),
-        heading("Where things are"),
-        Line::raw(format!(
-            "Logs and checklists: {}",
-            super::worker::data_dir().display()
+        heading(t("Moving from Windows to Linux")),
+        Line::raw(t(
+            "1. On Windows, back up to another drive or to cloud storage.",
         )),
-        Line::raw("Guide and source: github.com/mithun-srinivasan/ditch-windows"),
+        Line::raw(t("2. Verify it, and keep the passphrase somewhere else.")),
+        Line::raw(t(
+            "3. Install Linux, get ditch-windows, and choose the same location.",
+        )),
+        Line::raw(t(
+            "4. Choose Restore, look at the preview, then confirm.",
+        )),
+        quiet(t("The same steps work for a fresh Windows.")),
+        Line::default(),
+        heading(t("Good to know")),
+        Line::raw(t("A preview never changes anything.")),
+        Line::raw(t(
+            "On Windows, run as administrator to include files that are open.",
+        )),
+        Line::raw(t(
+            "Files that exist only in OneDrive are left out; they are already online.",
+        )),
+        Line::raw(t(
+            "Browser passwords, licenses and drivers are never saved.",
+        )),
+        Line::default(),
+        heading(t("Where things are")),
+        Line::raw(tf(
+            "Logs and checklists: {}",
+            &[&super::worker::data_dir().display()],
+        )),
+        Line::raw(tf(
+            "Guide and source: {}",
+            &[&"github.com/mithun-srinivasan/ditch-windows"],
+        )),
     ];
     frame.render_widget(
         Paragraph::new(Text::from(lines))
@@ -537,32 +699,33 @@ fn help(frame: &mut Frame, area: Rect, app: &App) {
 
 /// A question in a box in the middle of the screen.
 fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
+    let answer = |key: &str, label: &str| Line::from(vec![cap(key), Span::raw(format!(" {label}"))]);
     let (lines, color) = match popup {
         Popup::Confirm { text, .. } => (
             vec![
                 Line::raw(text.clone()),
                 Line::default(),
                 Line::from(vec![
-                    "y".fg(SKY).bold(),
-                    " yes    ".into(),
-                    "n".fg(SKY).bold(),
-                    " no".into(),
+                    cap("y"),
+                    Span::raw(format!(" {}    ", t("yes"))),
+                    cap("n"),
+                    Span::raw(format!(" {}", t("no"))),
                 ]),
             ],
             RUST,
         ),
         Popup::Ask { path, .. } => (
             vec![
-                Line::raw("This file is different from the one in the backup:"),
+                Line::raw(t("This file is different from the one in the backup:")),
                 Line::styled(
                     path.display().to_string(),
                     Style::new().add_modifier(Modifier::BOLD),
                 ),
                 Line::default(),
-                Line::raw("y  restore it, keep yours as .bak"),
-                Line::raw("n  keep yours"),
-                Line::raw("a  restore this and all others"),
-                Line::raw("s  keep this and all others"),
+                answer("y", t("restore it, keep yours as .bak")),
+                answer("n", t("keep yours")),
+                answer("a", t("restore this and all others")),
+                answer("s", t("keep this and all others")),
             ],
             WARN,
         ),
