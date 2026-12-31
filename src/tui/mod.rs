@@ -471,7 +471,8 @@ impl App {
                 && !self.work.stopping
             {
                 self.popup = Some(Popup::Confirm {
-                    text: t("Stop what is running? Steps that already finished are not undone.").into(),
+                    text: t("Stop what is running? Steps that already finished are not undone.")
+                        .into(),
                     action: Confirmed::Stop,
                 });
             }
@@ -724,7 +725,11 @@ impl App {
             }
             KeyCode::Enter => {
                 let picked = self.picked();
-                self.start(t("Backing up"), &picked, worker::Job::Backup(picked.clone()));
+                self.start(
+                    t("Backing up"),
+                    &picked,
+                    worker::Job::Backup(picked.clone()),
+                );
             }
             _ => {}
         }
@@ -793,7 +798,11 @@ impl App {
                 KeyCode::Char('y') | KeyCode::Char('Y') => match action {
                     Confirmed::Restore => {
                         let picked = self.picked();
-                        self.start(t("Restoring"), &picked, worker::Job::Restore(picked.clone()));
+                        self.start(
+                            t("Restoring"),
+                            &picked,
+                            worker::Job::Restore(picked.clone()),
+                        );
                     }
                     Confirmed::Stop => {
                         self.work.stopping = true;

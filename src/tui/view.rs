@@ -105,11 +105,9 @@ fn header(frame: &mut Frame, area: Rect, app: &App) {
         title.push(Span::raw(format!("  {place}")));
     }
     let version = concat!("v", env!("CARGO_PKG_VERSION"));
-    let [left, right] = Layout::horizontal([
-        Constraint::Min(1),
-        Constraint::Length(version.len() as u16),
-    ])
-    .areas(area);
+    let [left, right] =
+        Layout::horizontal([Constraint::Min(1), Constraint::Length(version.len() as u16)])
+            .areas(area);
     frame.render_widget(Paragraph::new(Line::from(title)), left);
     frame.render_widget(Paragraph::new(version), right);
 }
@@ -153,10 +151,7 @@ fn key_hints(app: &App) -> Line<'static> {
     let mut spans = Vec::new();
     for (key, label) in keys(app) {
         spans.push(cap(key));
-        spans.push(Span::styled(
-            format!(" {label}   "),
-            Style::new().fg(QUIET),
-        ));
+        spans.push(Span::styled(format!(" {label}   "), Style::new().fg(QUIET)));
     }
     Line::from(spans)
 }
@@ -292,9 +287,7 @@ fn passphrase(frame: &mut Frame, area: Rect, app: &App, again: bool, new: bool) 
             t("Enter your backup passphrase"),
             vec![
                 quiet(tf("Location: {}", &[&place])),
-                quiet(t(
-                    "First time here? Type the passphrase you want to use.",
-                )),
+                quiet(t("First time here? Type the passphrase you want to use.")),
             ],
         ),
         (true, false) => (
@@ -304,9 +297,7 @@ fn passphrase(frame: &mut Frame, area: Rect, app: &App, again: bool, new: bool) 
                     "There is no backup at this location yet. The passphrase encrypts everything.",
                 )),
                 Line::styled(
-                    t(
-                        "If you lose it, nobody can open the backup. Keep a copy away from this PC.",
-                    ),
+                    t("If you lose it, nobody can open the backup. Keep a copy away from this PC."),
                     Style::new().fg(WARN),
                 ),
             ],
@@ -662,9 +653,7 @@ fn help(frame: &mut Frame, area: Rect, app: &App) {
         Line::raw(t(
             "3. Install Linux, get ditch-windows, and choose the same location.",
         )),
-        Line::raw(t(
-            "4. Choose Restore, look at the preview, then confirm.",
-        )),
+        Line::raw(t("4. Choose Restore, look at the preview, then confirm.")),
         quiet(t("The same steps work for a fresh Windows.")),
         Line::default(),
         heading(t("Good to know")),
@@ -699,7 +688,8 @@ fn help(frame: &mut Frame, area: Rect, app: &App) {
 
 /// A question in a box in the middle of the screen.
 fn draw_popup(frame: &mut Frame, area: Rect, popup: &Popup) {
-    let answer = |key: &str, label: &str| Line::from(vec![cap(key), Span::raw(format!(" {label}"))]);
+    let answer =
+        |key: &str, label: &str| Line::from(vec![cap(key), Span::raw(format!(" {label}"))]);
     let (lines, color) = match popup {
         Popup::Confirm { text, .. } => (
             vec![
