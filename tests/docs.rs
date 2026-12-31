@@ -110,6 +110,24 @@ fn every_link_in_the_guides_works() {
 }
 
 #[test]
+fn every_command_of_the_protocol_has_steps() {
+    let text = read("AGENTS.md");
+    let protocol = text.split("## Protocol").nth(1).unwrap();
+    let table = protocol.split("### ").next().unwrap();
+    let commands: Vec<_> = table.lines().filter(|l| l.starts_with("| `")).collect();
+    assert!(commands.len() >= 5);
+    for row in commands {
+        let steps = row.split("](#").nth(1).and_then(|l| l.split(')').next());
+        let steps = steps.unwrap_or_else(|| panic!("no steps: {row}"));
+        let section = protocol
+            .split("\n### ")
+            .find(|s| anchor(s.lines().next().unwrap()) == steps);
+        let numbered = section.is_some_and(|s| s.contains("\n1. "));
+        assert!(numbered, "no numbered steps: {steps}");
+    }
+}
+
+#[test]
 fn every_version_has_release_notes() {
     let notes = format!("docs/releases/v{}.md", env!("CARGO_PKG_VERSION"));
     assert!(root().join(&notes).is_file(), "write {notes}");

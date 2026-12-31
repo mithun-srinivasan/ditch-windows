@@ -115,7 +115,7 @@ Version 0.2 is a rewrite in Rust. It reads v0.1 backups and config files. Please
 
 ## Contributing
 
-Help is welcome, and most of the code can be built and tested without Windows. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or pick something from the [roadmap](docs/ROADMAP.md).
+Help is welcome, and most of the code can be built and tested without Windows. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or pick something from the [roadmap](docs/ROADMAP.md). Working with a coding agent? [AGENTS.md](AGENTS.md) is the protocol it follows.
 
 ## License
 

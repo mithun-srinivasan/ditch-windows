@@ -66,42 +66,115 @@ The parts you need most. [Every file and its job](docs/FILES.md) has the rest.
 
 [Adding a module](docs/DEVELOPMENT.md#add-a-module), [matching an app](docs/DEVELOPMENT.md#match-another-app) and [translating](docs/DEVELOPMENT.md#translate) are explained step by step.
 
-## Routines
+## Protocol
 
-Do these yourself, without being asked. Each one says when.
+Follow this for every task. The person says a command, or something that means the same, and you run all of its steps without being reminded.
 
-### After every change
+| Command | When | What it does |
+| --- | --- | --- |
+| *(none)* | After **every** change | [Finish](#finish) |
+| `sync docs` | The docs may be out of date | [Sync docs](#sync-docs) |
+| `review` | Before a release, or when asked | [Review](#review) |
+| `release` | There is something new for users | [Release](#release) |
+| `fix` + a report | Somebody found a bug | [Fix](#fix) |
+| `add app` + a name | A Windows app should be matched | [Add an app](#add-an-app) |
+| `add language` + a name | A translation is wanted | [Add a language](#add-a-language) |
+| `redraw` | The logo or the interface changed | [Redraw](#redraw) |
 
-1. Write or update the comments: a doc comment on every item, and inside a long function a line for each step that is not obvious. Say why, not what. Delete comments that are no longer true.
-2. Update every guide in the table above that the change touches. Read the paragraph around it too, and rewrite it if it no longer reads well.
-3. Add new files to `docs/FILES.md`, and remove deleted ones.
-4. Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. If you cannot run them, say so and read the result of CI.
+### What you may decide
 
-Tests catch most of what is forgotten: missing comments, files, translations and release notes, and broken links. They cannot tell whether a sentence is *true*. That is your job.
+| Do it | Ask first |
+| --- | --- |
+| Fix, test, document, commit | Anything that could lose data or break old backups |
+| Correct wrong documentation | A new dependency, or removing a feature |
+| Push, if the person works that way | Publishing a release, unless `release` was the request |
+| | Posting, sending or signing up anywhere in the person's name |
+| | Changing files in `.github/workflows/`, which decide what is published |
 
-### Asked to "update the docs"
+### Finish
 
-1. Compare each guide with the code it describes: commands and options with `src/main.rs`, settings with `src/config.rs`, stored files with `src/modules/`, tests and CI with `.github/workflows/`.
-2. Look for claims that have aged: "not yet", "for now", version numbers, counts such as the number of apps, and lists of what is untested.
+1. **Comment.** A doc comment on every item. In a long function, a line for each step that is not obvious. Say why, not what. Delete comments that are no longer true.
+2. **Document.** Update what belongs together, as listed [above](#how-to-change-something). Read the paragraph around it, and rewrite it if it no longer reads well.
+3. **Map.** Add new files to `docs/FILES.md`, and remove deleted ones.
+4. **Check.** Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. If you cannot, push and read the result of CI.
+5. **Report**, as described [below](#how-to-report).
+
+*Done when* every check passes and no sentence in the docs is false because of the change.
+
+### Sync docs
+
+1. Compare each guide with what it describes: commands and options with `src/main.rs`, settings with `src/config.rs`, stored files with `src/modules/`, tests and CI with `.github/workflows/`, keys with `src/tui/mod.rs`.
+2. Search for claims that age: "not yet", "for now", "new", version numbers, counts such as the number of apps, and lists of what is untested.
 3. Correct what is wrong. Leave alone what is right: do not rewrite for the sake of it.
-4. Render the Mermaid diagrams that you changed.
-5. Report what was wrong, not only that you are done.
+4. Render the Mermaid diagrams that you changed, and look at them.
+5. [Finish](#finish).
 
-### Asked for a release
+*Done when* you can name what was wrong, or say that you compared everything and found nothing.
 
-1. Choose the version: fixes raise the last number, new features the middle one.
-2. Follow [Release](docs/DEVELOPMENT.md#release). Write the notes for users: what is new for them, what is not tested, how to update.
-3. Push, and wait for CI. Nothing is released if a check fails.
-4. Run `packaging/release.sh X.Y.Z`, and commit `packaging/`.
-5. Check that the install commands give the new version.
+### Review
 
-### Asked to add an app, a language or a module
+1. Read the changes since the last release: `git log --stat $(git describe --tags --abbrev=0)..`
+2. Go through the rules under [Never do this](#never-do-this), one by one.
+3. Use the program as a newcomer would: a wrong passphrase, a missing drive, a full disk, no internet, a folder that exists already.
+4. List what you found, worst first. For each: what happens, to whom, and the fix. No finding without a concrete case.
 
-Follow [matching an app](docs/DEVELOPMENT.md#match-another-app), [translating](docs/DEVELOPMENT.md#translate) or [adding a module](docs/DEVELOPMENT.md#add-a-module). Check that both ids of an app exist before you add it. Ask a speaker to check a translation, and say so if nobody has.
+*Done when* every serious finding is fixed or has an issue.
 
-### Asked to change the logo or the interface
+### Release
 
-Edit `site-src/logo.py`, never the `.svg` files. Run it, then `site-src/icon.py`, then `media/make.py` with the preview from CI. Look at every picture at its real size before you publish it.
+1. [Review](#review), then [sync docs](#sync-docs).
+2. Choose the version: fixes raise the last number, new features the middle one.
+3. Raise it in `Cargo.toml` and `Cargo.lock`, and write `docs/releases/vX.Y.Z.md` for users: what is new for them, what is not tested, how to update.
+4. Push, and wait for CI. Nothing is released if a check fails. Never skip one to get a release out.
+5. Run `packaging/release.sh X.Y.Z`, and commit `packaging/`.
+6. Look at the release page and the website, and check that the install commands give the new version.
+
+*Done when* a stranger can install the new version with one command.
+
+### Fix
+
+1. Find out what really happens. Ask for the log if you need it, and never for private files.
+2. Write a test that fails because of the bug.
+3. Fix the cause, in the one place where it belongs. Look for the same mistake elsewhere.
+4. [Finish](#finish), and thank the person who reported it.
+
+*Done when* the new test passes, and you can explain the cause in two sentences.
+
+### Add an app
+
+1. Look up the winget id and the Flathub id. Check that both exist, by opening them.
+2. Decide: is it the *same* app? If not, add its name in the third column, so that it is only suggested.
+3. Add the line to `src/modules/linux_apps.tsv`, in alphabetical order. Correct the number of apps where the docs mention it.
+4. [Finish](#finish).
+
+### Add a language
+
+1. Follow [Translate](docs/DEVELOPMENT.md#translate) for the program, and add the language to `site/lang.js` and to the menu in `site/index.html`.
+2. Look at the page on a phone and a computer: long words break layouts.
+3. Say in the commit whether a speaker has checked it. Do not claim it if nobody has.
+4. [Finish](#finish).
+
+### Redraw
+
+1. Edit `site-src/logo.py`, never the `.svg` files, and run it.
+2. Run `site-src/icon.py`, and then `media/make.py` with the preview from CI.
+3. Look at every picture at the size it is used, on light and on dark.
+4. [Finish](#finish).
+
+### How to report
+
+Short, and for somebody who has not followed along:
+
+- what is different now, in one or two sentences
+- what you checked, and how
+- what you did **not** check, or are not sure about
+- what the person has to do, if anything
+
+Never call something done, tested or live before you have seen it.
+
+### Keep the protocol alive
+
+When something goes wrong that a step here would have prevented, add that step. When a step can become a test, write the test in `tests/docs.rs` and shorten the step. When a step no longer helps, delete it.
 
 ## Style
 
