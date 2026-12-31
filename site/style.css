@@ -33,10 +33,10 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 .skip { position: absolute; left: -99rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 2; background: #fff; padding: .5rem 1rem; }
 
-.bar { background: var(--yellow); padding: 1.1rem var(--gutter); display: flex; flex-wrap: wrap; gap: .25rem 2rem; justify-content: space-between; }
+.bar { background: var(--yellow); padding: .8rem var(--gutter); display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 2rem; justify-content: space-between; }
 .bar a { text-decoration: none; }
 .bar a:hover { text-decoration: underline; }
-.name { font-weight: 750; }
+.name { font-weight: 750; display: flex; align-items: center; gap: .7rem; }
 .bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 
 section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
