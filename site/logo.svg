@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 106 666 748"><title>ditch-windows</title>
+<g fill="#fff" stroke="#1a1a1a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#ec5f33" stroke-width="8" d="M267 146 293 152 302 122 324 143 343 122 346 162Q315 165 286 180Z"/>
+<circle cx="333" cy="231" r="49.5"/>
+<path d="M295 302H367L448 289 533 231A18 18 0 0 1 554 259L464 321 380 342V516L400 657V811A24.5 24.5 0 0 1 351 811V660L332 548H321L304 665 237 815A24 24 0 0 1 193 797L257 655 273 516V373L241 431 228 540A17 17 0 0 1 194 536L207 420 254 325Q268 302 295 302Z"/>
+<path fill="none" stroke-width="5" d="M603 255Q626 264 643 282M582 267Q608 273 627 291M552 288Q586 291 609 316"/>
+</g><path fill="#2c3036" d="M562 566H824L798 812A105 32 0 0 1 588 812Z"/><path fill="#17191d" d="M562 566H824L822 582A131 24 0 0 1 564 582Z"/>
+<path fill="none" stroke="#17191d" stroke-width="10" stroke-linecap="round" d="M595 619 611 796M641 628 650 806M693 630V810M745 628 736 806M791 619 775 796"/><path fill="#343a42" d="M550 528A143 37 0 0 1 836 528V558A143 37 0 0 1 550 558Z"/><ellipse cx="693" cy="528" rx="143" ry="37" fill="#59626d"/><ellipse cx="693" cy="528" rx="128" ry="29" fill="#14161a"/><path fill="#0078d7" d="M687 264 753 324 692 390 627 331ZM761 331 827 391 767 458 700 398ZM620 339 685 399 626 465 559 405ZM693 405 759 465 698 532 633 472Z"/>
+</svg>

@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#9c3310" stroke="#2e2459" stroke-width="4" stroke-linejoin="round" d="M4 24 14 8h36l10 16z"/><path fill="#d34516" stroke="#2e2459" stroke-width="4" stroke-linejoin="round" d="M4 24h56v34H4z"/><path fill="#ffc832" d="M26 10h12v26H26z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>ditch-windows</title>
+<rect width="64" height="64" rx="13" fill="#ffc832"/>
+<path fill="#0078d7" d="M32 3 40 11 32 19 24 11ZM41.5 12.5 49.5 20.5 41.5 28.5 33.5 20.5ZM22.5 12.5 30.5 20.5 22.5 28.5 14.5 20.5ZM32 22 38.5 28.5H25.5Z"/>
+<path fill="#23262b" d="M13 28H51A2 2 0 0 1 53 30V33A2 2 0 0 1 51 35H13A2 2 0 0 1 11 33V30A2 2 0 0 1 13 28ZM14 37H50L46 59A2.5 2.5 0 0 1 43.5 61H20.5A2.5 2.5 0 0 1 18 59Z"/>
+<path stroke="#ffc832" stroke-width="3" stroke-linecap="round" d="M24 43 25 54M32 43V54M40 43 39 54"/>
+</svg>

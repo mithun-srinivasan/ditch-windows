@@ -1,3 +1,5 @@
+<img src="site/logo-tile.svg" width="240" alt="A stick figure wearing a crown throws a window into a trash bin">
+
 # ditch-windows
 
 **Pack up Windows. Put it back.**

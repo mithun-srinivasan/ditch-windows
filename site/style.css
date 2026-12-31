@@ -42,8 +42,11 @@ code, pre { font-family: "Atkinson Mono", Consolas, monospace; }
 section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 
 .hero { background: var(--yellow); padding-top: clamp(1.5rem, 3.5vw, 3rem); padding-bottom: 0; }
-.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem clamp(2rem, 4vw, 4rem); align-items: end; }
-.command { display: flex; margin-top: clamp(1.5rem, 3vw, 2.25rem); background: var(--purple); color: #fff; border-radius: 6px; overflow: hidden; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; }
+.intro p { max-width: 60ch; margin: 1.5rem 0 clamp(1.5rem, 3vw, 2.25rem); }
+/* The figure stands on the command. */
+.intro img { display: block; width: auto; height: clamp(20rem, 32vw, 26rem); }
+.command { display: flex; background: var(--purple); color: #fff; border-radius: 6px; overflow: hidden; }
 .command code { flex: 1; min-width: 0; padding: 1.1rem 1.35rem; font-size: 1.05rem; overflow-wrap: anywhere; }
 .command button { font: inherit; font-weight: 700; color: #fff; background: var(--rust); border: 0; min-width: 7.5rem; cursor: pointer; }
 .command button:hover { background: var(--rust-dark); }
@@ -108,7 +111,8 @@ footer a { margin-right: 1.25rem; }
 
 @media (max-width: 60rem) {
   .intro, .look { grid-template-columns: minmax(0, 1fr); }
-  .intro p { max-width: 60ch; }
+  .intro { gap: 0; }
+  .intro img { height: 15rem; margin: 0 auto; }
   .screen { font-size: clamp(.55rem, 1.75vw, .95rem); }
   .moving ol { grid-template-columns: 1fr 1fr; }
   .slip { grid-template-columns: 1fr 1fr; }
