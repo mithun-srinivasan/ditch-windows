@@ -1,16 +1,16 @@
 {
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Leave Windows for Linux and keep your stuff: apps, Wi-Fi, fonts, theme and files",
     "homepage": "https://mithun-srinivasan.github.io/ditch-windows/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/mithun-srinivasan/ditch-windows/releases/download/v1.0.1/ditch-windows-x64.zip",
-            "hash": "f52e9f520a0fc1c6cb2db822f62ed65460971a0496e4c2c2a089ca21b86271b5"
+            "url": "https://github.com/mithun-srinivasan/ditch-windows/releases/download/v1.0.2/ditch-windows-x64.zip",
+            "hash": "e88f4d6df751fc6f50d8f1b081bc2fdd7b565c044d0f51afd94c68af72e6d7c8"
         },
         "arm64": {
-            "url": "https://github.com/mithun-srinivasan/ditch-windows/releases/download/v1.0.1/ditch-windows-arm64.zip",
-            "hash": "dff2afd4d6cb9314728d8c650dd45c244b107a567585fa11a8d4b67329b9be3d"
+            "url": "https://github.com/mithun-srinivasan/ditch-windows/releases/download/v1.0.2/ditch-windows-arm64.zip",
+            "hash": "8eac5893638d981f3ee0d071d23d87ef72ce91c32cf46bb48ab72a6425dfeda7"
         }
     },
     "bin": "ditch-windows.exe",
