@@ -33,7 +33,41 @@ The script downloads the latest release, compares its checksum, and puts the pro
 
 To remove it on Linux, delete `~/.local/bin/ditch-windows` and `~/.config/ditch-windows`. To remove it on Windows, delete that program folder and `%APPDATA%\ditch-windows`. Your backups stay where they are.
 
-**Try it first.** `ditch-windows demo --interactive` runs everything on made-up data. It does not read or change anything of yours.
+**Try it first.** This runs everything on made-up data. It installs nothing, does not read or change anything of yours, and deletes itself when you quit:
+
+```powershell
+irm https://mithun-srinivasan.github.io/ditch-windows/demo.ps1 | iex      # Windows
+```
+
+```sh
+curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/demo.sh | sh  # Linux
+```
+
+If ditch-windows is installed already, `ditch-windows demo --interactive` does the same.
+
+### Packages
+
+**Debian, Ubuntu, Linux Mint, Pop!_OS.** Download the `.deb` for your processor from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest), then install it with `apt`:
+
+```sh
+sudo apt install ./ditch-windows_*_amd64.deb
+```
+
+**Arch Linux, Manjaro, EndeavourOS.** Build the package from this repository:
+
+```sh
+git clone --depth 1 https://github.com/mithun-srinivasan/ditch-windows
+cd ditch-windows/packaging/arch
+makepkg -si
+```
+
+**Scoop**, on Windows:
+
+```powershell
+scoop install https://raw.githubusercontent.com/mithun-srinivasan/ditch-windows/main/packaging/scoop/ditch-windows.json
+```
+
+The packages for Debian do not update themselves. Install the new one over the old one.
 
 ## Move to Linux
 

@@ -9,7 +9,7 @@ repository = "https://github.com/mithun-srinivasan/ditch-windows"
 readme = "README.md"
 keywords = ["windows", "linux", "migration", "backup", "tui"]
 categories = ["command-line-utilities"]
-exclude = ["site/", "docs/", ".github/"]
+exclude = ["site/", "docs/", "media/", "packaging/", ".github/"]
 
 # Everything is documented, private items included. CI turns these into errors.
 [lints.rust]

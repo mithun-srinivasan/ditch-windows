@@ -103,7 +103,7 @@ section { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter); }
 .look p code { font-size: .95em; font-weight: 600; white-space: nowrap; }
 h1 .nobr { display: inline-block; }
 .nobr { white-space: nowrap; }
-.screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.55rem, .985vw, .81rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
+.screen { background: var(--purple); color: #fff; border-radius: 8px; width: max-content; max-width: 100%; padding-bottom: .75rem; font: 400 clamp(.55rem, .97vw, .79rem)/1.35 Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-x: auto; }
 .screen span { padding-block: .25em; }
 
 .moving { --focus: #fff; background: var(--rust); color: #fff; }

@@ -26,13 +26,21 @@ Or download it from [Releases](https://github.com/mithun-srinivasan/ditch-window
 curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/install.sh | sh
 ```
 
-It works on any distribution, on Intel, AMD and ARM processors, and needs no root.
+It works on any distribution, on Intel, AMD and ARM processors, and needs no root. There are also [packages for Debian, Ubuntu, Arch and Scoop](docs/USER_GUIDE.md#packages).
 
-To try it without touching anything of yours:
+## Try the demo
+
+It runs the real program on made-up files, installs nothing, and deletes itself when you quit.
+
+```powershell
+irm https://mithun-srinivasan.github.io/ditch-windows/demo.ps1 | iex      # Windows
+```
 
 ```sh
-ditch-windows demo --interactive
+curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/demo.sh | sh  # Linux
 ```
+
+![The main menu of ditch-windows](media/tui-home.png)
 
 ## Move to Linux
 

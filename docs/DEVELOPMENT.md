@@ -214,4 +214,12 @@ The terminal picture on the website is drawn by a test from the real interface, 
 
 Versions follow [semantic versioning](https://semver.org). Within 1.x, older backups must open, and commands, options, exit codes and settings must keep their meaning.
 
+After the release, build and upload the packages:
+
+```sh
+python3 packaging/deb.py PROGRAM X.Y.Z amd64 .   # and arm64, with the released Linux programs
+```
+
+Then change the version and checksums in `packaging/arch/PKGBUILD` and `packaging/scoop/ditch-windows.json`.
+
 When every check passes, CI publishes the release with its checksums. If a version is released already, that step does nothing.

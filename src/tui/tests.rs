@@ -247,6 +247,8 @@ fn snapshot_for_website() {
     h.app.demo = false;
     h.app.unlocked = true;
     h.app.config.repo_url = "/run/media/me/USB/ditch-windows-repo".into();
+    h.app.previews[3] = preview("wifi", "6 networks", 0);
+    h.app.picks[3].on = true;
     let restore = to_html(&render(&h.app, 82, 23));
     h.app.go(Screen::Home);
     h.app.cursor = 1;
