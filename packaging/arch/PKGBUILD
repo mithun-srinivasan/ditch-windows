@@ -2,7 +2,7 @@
 # Installs the released program. For a new version, change pkgver and run
 # `updpkgsums` and `makepkg --printsrcinfo > .SRCINFO`.
 pkgname=ditch-windows-bin
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc='Leave Windows for Linux and keep your stuff: apps, Wi-Fi, fonts, theme and files'
 arch=('x86_64' 'aarch64')
@@ -13,12 +13,12 @@ optdepends=('flatpak: install your apps' 'networkmanager: add your Wi-Fi network
 provides=('ditch-windows')
 conflicts=('ditch-windows')
 options=('!strip' '!debug')
-source=("ditch-windows-$pkgver.svg::https://raw.githubusercontent.com/mithun-srinivasan/ditch-windows/v$pkgver/site/logo-tile.svg")
+source=("ditch-windows-$pkgver.svg::https://raw.githubusercontent.com/mithun-srinivasan/ditch-windows/v$pkgver/site/icon.svg")
 source_x86_64=("ditch-windows-$pkgver-x64.tar.gz::$url/releases/download/v$pkgver/ditch-windows-linux-x64.tar.gz")
 source_aarch64=("ditch-windows-$pkgver-arm64.tar.gz::$url/releases/download/v$pkgver/ditch-windows-linux-arm64.tar.gz")
-sha256sums=('4130499121cd856e868ca9f6fbf8b9e2f5775428401e8ece971dc96e3a611d9a')
-sha256sums_x86_64=('0417dbc9ebd712fcc90523189cd325d18376942488594099d7788f103763dfe5')
-sha256sums_aarch64=('1098ba73ae8f821d89b6fc32a867bc2571d3615a2e3d3c1fe0a90e0bb28a6ff5')
+sha256sums=('7b762ee286f19a8eb74376480aa0a631910ea6fef32137ae18e8d8302b5b0ba3')
+sha256sums_x86_64=('51c1e34fee42c1b95db03e09a60bdff1bb004e62564ceac70998af17fcf55c23')
+sha256sums_aarch64=('06ca2ce59fa0170d856404267126fb5cdb4237e6b145adafaf32a9545de571a3')
 
 package() {
     install -Dm755 ditch-windows "$pkgdir/usr/bin/ditch-windows"
