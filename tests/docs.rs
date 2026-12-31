@@ -67,7 +67,10 @@ fn every_file_is_on_the_map() {
     present.extend(files("packaging", &[""]));
     present.extend(files("site-src", &[".py", ".html"]));
     present.extend(files("media", &[".py"]));
-    present.extend(files("site", &[".html", ".css", ".js", ".sh", ".ps1", ".svg"]));
+    present.extend(files(
+        "site",
+        &[".html", ".css", ".js", ".sh", ".ps1", ".svg"],
+    ));
     present.retain(|p| !p.contains("__pycache__"));
     assert!(present.len() > 50);
     for file in &present {
