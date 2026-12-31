@@ -82,6 +82,37 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  # Linked statically, so that one file runs on every distribution.
+  linux:
+    name: Build Linux ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { name: x64, target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { name: arm64, target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.97.1 --profile minimal --target ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          mkdir dist
+          cp target/${{ matrix.target }}/release/ditch-windows LICENSE README.md dist/
+          tar -czf ditch-windows-linux-${{ matrix.name }}.tar.gz -C dist ditch-windows LICENSE README.md
+      - name: Try it on another distribution
+        run: |
+          docker run --rm -v "$PWD/dist:/app:ro" alpine:3 sh -c '
+            apk add --quiet curl bzip2 && /app/ditch-windows demo --apply'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ditch-windows-linux-${{ matrix.name }}
+          path: ditch-windows-linux-${{ matrix.name }}.tar.gz
+          if-no-files-found: error
+
   windows:
     name: Pack up and restore a real Windows
     needs: build
@@ -116,7 +147,7 @@ jobs:
   release:
     name: Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, build, windows, docker]
+    needs: [test, build, linux, windows, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -141,8 +172,10 @@ jobs:
           cd dist
           test -f ditch-windows-x64.zip
           test -f ditch-windows-arm64.zip
-          sha256sum *.zip > SHA256SUMS
-          gh release create "v$version" *.zip SHA256SUMS --target "$GITHUB_SHA" \
+          test -f ditch-windows-linux-x64.tar.gz
+          test -f ditch-windows-linux-arm64.tar.gz
+          sha256sum *.zip *.tar.gz > SHA256SUMS
+          gh release create "v$version" *.zip *.tar.gz SHA256SUMS --target "$GITHUB_SHA" \
             --title "ditch-windows $version" --notes-file "../docs/releases/v$version.md"
 
   site:

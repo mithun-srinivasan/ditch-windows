@@ -84,7 +84,7 @@ The choices that shaped ditch-windows, what else was possible, and what each one
 
 ## One `.exe`, in Rust
 
-**Why.** The program has to run on a Windows that was installed a minute ago, where no runtime can be expected. v0.1 was written in Go, with a separate program for its interface. The rewrite made it a single file, and the C runtime is linked in.
+**Why.** The program has to run on a Windows that was installed a minute ago, where no runtime can be expected. v0.1 was written in Go, with a separate program for its interface. The rewrite made it a single file, and the C runtime is linked in. The Linux version is linked statically with musl, so the same file runs on every distribution.
 
 **It costs** longer builds, and Rust is harder to learn than some alternatives.
 

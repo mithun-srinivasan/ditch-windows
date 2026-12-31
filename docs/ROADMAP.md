@@ -8,7 +8,6 @@ Each idea lists what it needs, where to start in the code, and how we would know
 
 What the project does not do well yet:
 
-- There is no ready-made download for Linux.
 - On Linux, the tests check which commands are run, not what a real desktop does with them.
 - The list of matching apps is short.
 - On Windows, reinstalling apps, adding Wi-Fi networks and running on ARM64 are not tested automatically.

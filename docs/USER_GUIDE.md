@@ -23,15 +23,15 @@ The script downloads the latest release, compares its checksum, and puts the pro
 
 You can also download the zip from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest). The program is not code-signed yet, so Windows may show a SmartScreen warning for it.
 
-**On Linux**, you need [Rust](https://rustup.rs) 1.88 or newer, because there is no ready-made download yet:
+**On Linux**, on an Intel, AMD or ARM processor. In a terminal:
 
 ```sh
-cargo install --locked --git https://github.com/mithun-srinivasan/ditch-windows
+curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/install.sh | sh
 ```
 
-Run it again with `--force` to update. restic is downloaded when it is needed. That uses `curl` and `bzip2`, which most distributions have.
+The script downloads the latest release, compares its checksum, and puts the program in `~/.local/bin`. It needs no root. Run it again to update. The program is a single file that runs on any distribution. restic is downloaded when it is needed. That uses `curl` and `bzip2`, which most distributions have.
 
-To remove it on Linux, run `cargo uninstall ditch-windows` and delete `~/.config/ditch-windows`. To remove it on Windows, delete that program folder and `%APPDATA%\ditch-windows`. Your backups stay where they are.
+To remove it on Linux, delete `~/.local/bin/ditch-windows` and `~/.config/ditch-windows`. To remove it on Windows, delete that program folder and `%APPDATA%\ditch-windows`. Your backups stay where they are.
 
 **Try it first.** `ditch-windows demo --interactive` runs everything on made-up data. It does not read or change anything of yours.
 

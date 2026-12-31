@@ -1,6 +1,6 @@
 name: Check the installer
 
-# Runs the published install command on a clean Windows machine.
+# Runs the published install commands on clean machines.
 on:
   workflow_call:
   workflow_dispatch:
@@ -37,3 +37,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'The program does not start' }
           $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
           if ($path -notcontains $dir) { throw 'PATH was not updated' }
+
+  linux:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - name: Install
+        run: |
+          curl -fsS --retry 20 --retry-delay 10 --retry-all-errors -o /dev/null https://mithun-srinivasan.github.io/ditch-windows/install.sh
+          curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/install.sh | sh
+      - name: Check
+        run: ~/.local/bin/ditch-windows --version

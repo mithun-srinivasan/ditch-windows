@@ -18,15 +18,15 @@ It is a free, open-source terminal tool, in English, German, Spanish and French.
 irm https://mithun-srinivasan.github.io/ditch-windows/install.ps1 | iex
 ```
 
-Or download the zip from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest). The program is not code-signed yet, so Windows may show a SmartScreen warning.
+Or download it from [Releases](https://github.com/mithun-srinivasan/ditch-windows/releases/latest). The program is not code-signed yet, so Windows may show a SmartScreen warning.
 
-**On Linux**, with [Rust](https://rustup.rs) 1.88 or newer:
+**On Linux**, in a terminal:
 
 ```sh
-cargo install --locked --git https://github.com/mithun-srinivasan/ditch-windows
+curl -fsSL https://mithun-srinivasan.github.io/ditch-windows/install.sh | sh
 ```
 
-There is no ready-made Linux download yet.
+It works on any distribution, on Intel, AMD and ARM processors, and needs no root.
 
 To try it without touching anything of yours:
 

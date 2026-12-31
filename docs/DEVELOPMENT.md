@@ -189,19 +189,21 @@ Every push and pull request runs all of this. A push to `main` also publishes.
 ```mermaid
 flowchart LR
     push([Push]) --> test["Format, lint, test<br>Linux and Windows"]
-    push --> build["Build<br>x64 and ARM64"]
+    push --> build["Build for Windows<br>x64 and ARM64"]
+    push --> lin["Build for Linux<br>x64 and ARM64"]
     push --> docker[Docker demo]
     build --> e2e["Back up and restore<br>a real Windows"]
     test --> release
+    lin --> release
     docker --> release
     e2e --> release{"main, and a<br>new version?"}
     release -->|yes| publish[Publish the release]
     release -->|no| site
     publish --> site[Update the website]
-    site --> installer["Run the installer<br>on a clean Windows"]
+    site --> installer["Run the installers<br>on clean machines"]
 ```
 
-The terminal picture on the website is drawn by a test from the real interface, so it is never out of date. The installer is also checked every Monday.
+The terminal picture on the website is drawn by a test from the real interface, so it is never out of date. The installers are also checked every Monday.
 
 ## Release
 
