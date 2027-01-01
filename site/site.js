@@ -1,4 +1,4 @@
-// The language, the boxes that open, and the Copy buttons.
+// The language, the boxes that open, the Copy buttons, and the cart.
 
 // Name, what is saved, how it comes back on Linux, and on Windows.
 const englishBoxes = [
@@ -143,6 +143,23 @@ send.addEventListener("click", async () => {
     // The person closed the share sheet. Nothing to do.
   }
 });
+
+// The cart waits outside the page until somebody scrolls down to it. Without
+// this script, or with less motion, it simply stands there.
+const scene = document.querySelector(".scene");
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  scene.classList.add("parked");
+  const watcher = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      watcher.unobserve(target);
+      if (target === scene) scene.classList.replace("parked", "rolling");
+      else target.classList.add("seen");
+    }
+  }, { threshold: 0.4 });
+  watcher.observe(scene);
+  watcher.observe(document.querySelector("footer"));
+}
 
 /** Shows the whole page in the chosen language. */
 function translate() {

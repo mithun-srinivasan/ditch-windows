@@ -64,7 +64,7 @@ New here? Read the files marked with ⭐ in this order.
 | --- | --- |
 | `site/index.html` | The page, in English |
 | `site/style.css` | Its looks |
-| `site/site.js` | Boxes, Copy buttons and the language menu |
+| `site/site.js` | Boxes, Copy buttons, the language menu, and when the cart rolls in |
 | `site/lang.js` | The page in other languages |
 | `site/install.ps1`, `site/install.sh` | What the install commands run |
 | `site/demo.ps1`, `site/demo.sh` | What the demo commands run |
