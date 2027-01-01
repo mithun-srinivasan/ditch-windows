@@ -153,8 +153,9 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (const { isIntersecting, target } of entries) {
       if (!isIntersecting) continue;
       watcher.unobserve(target);
-      if (target === scene) scene.classList.replace("parked", "rolling");
-      else target.classList.add("seen");
+      if (target !== scene) target.classList.add("seen");
+      // Also when the footer is seen first: End jumps right past the cart.
+      scene.classList.replace("parked", "rolling");
     }
   }, { threshold: 0.4 });
   watcher.observe(scene);

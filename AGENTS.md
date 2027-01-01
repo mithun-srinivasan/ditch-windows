@@ -61,6 +61,7 @@ The parts you need most. [Every file and its job](docs/FILES.md) has the rest.
 | what is saved or restored | tables in `README.md` and `docs/USER_GUIDE.md`, boxes in `site/site.js` |
 | a text in the interface | every file in `src/lang/`. A test lists what is missing |
 | a text on the website | `site/lang.js`, under the same `data-t` key |
+| `style.css`, `site.js` or `lang.js` in `site/` | its `?v=` in `site/index.html`. A test says what to write |
 | a function in `platform.rs` | the same one in `platform_linux.rs` |
 | a larger decision | `docs/DESIGN_DECISIONS.md` |
 

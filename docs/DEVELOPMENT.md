@@ -71,7 +71,7 @@ cargo fmt
 | Integration | `tests/engine.rs` | The real engine and the real restic, on made-up files |
 | Windows to Linux | `tests/linux.rs` | The real program restores a Windows-style backup. The tools of the desktop are replaced by scripts that write down how they were called |
 | Real Linux tools | `scripts/linux-e2e.sh` | The same restore with the real NetworkManager, Flatpak and GNOME settings on Ubuntu |
-| Documentation | `tests/docs.rs`, `tests/site.rs` | Every file is on the map, links work, long functions are explained, and the website is translated |
+| Documentation | `tests/docs.rs`, `tests/site.rs` | Every file is on the map, links work, long functions are explained, the website is translated, and its files have a current `?v=` |
 | Examples | in doc comments | That the examples are right |
 | Real Windows | `scripts/windows-e2e.ps1` | Back up a machine, change it, restore it, compare |
 | Real terminal | `scripts/ptyrun.py` | Presses keys in a real Windows terminal and reads the screen |

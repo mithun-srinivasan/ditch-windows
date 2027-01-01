@@ -50,7 +50,7 @@ New here? Read the files marked with ⭐ in this order.
 | `tests/engine.rs` | Backups and restores with the real restic |
 | `tests/linux.rs` | A Windows backup restored on Linux, the demo, and the packages |
 | `tests/windows.rs` | The demo on Windows |
-| `tests/site.rs` | The website is translated completely |
+| `tests/site.rs` | The website is translated completely, and browsers do not mix old and new files |
 | `tests/docs.rs` | The documentation matches the project |
 | `scripts/windows-e2e.ps1` | Backs up and restores a real Windows. CI only |
 | `scripts/linux-e2e.sh` | Restores with real desktop tools. CI only |

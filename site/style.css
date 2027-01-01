@@ -147,8 +147,6 @@ h1 .nobr { display: inline-block; }
 
 /* Promises */
 .trust { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem clamp(2rem, 6vw, 6rem); }
-/* The heading stays beside the list while it is read. */
-.locked { position: sticky; top: 2rem; align-self: start; }
 .locked .art { --face: var(--green); width: min(100%, 17rem); margin-top: 2rem; }
 .art .ring { fill: none; stroke-width: 6; }
 .art .lock { fill: var(--yellow); }
@@ -236,7 +234,6 @@ footer a:hover { color: var(--yellow); }
   .leave { grid-template-columns: minmax(0, 1fr); }
   .leave > div { padding-bottom: 0; }
   .trust { grid-template-columns: minmax(0, 1fr); }
-  .locked { position: static; }
   .locked .art { width: 9rem; margin-top: 1.25rem; }
   h1, .leave h2 { font-size: clamp(1.75rem, 9.4vw, 3.4rem); }
   section { padding-top: 3rem; padding-bottom: 3rem; }
